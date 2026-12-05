@@ -171,6 +171,17 @@ body{overflow:hidden;background:var(--paint-lo)}
         </div>
         <div id="rep" class="rep">—</div>
       </div>
+      <div class="box" style="margin-top:16px">
+        <div><label style="margin:0">أسماء المجموعات</label><div class="hint" style="margin:2px 0 0">عدّلي اسم أي فريق ثم احفظي، ويظهر في القاعة والتصويت والتحكيم خلال ثوانٍ.</div></div>
+        <div id="tList" class="jlist">—</div>
+      </div>
+      <div class="box" style="margin-top:16px">
+        <div class="row" style="justify-content:space-between;align-items:flex-end">
+          <div><label style="margin:0">المحكّمات</label><div class="hint" style="margin:2px 0 0">اكتبي اسم كل محكّمة ورمز دخولها ثم احفظي. يظهر الاسم في بطاقة التحكيم وتقرير الدرجات.</div></div>
+          <div class="row"><button class="btn sm" onclick="addJudgeRow()">إضافة محكّمة</button></div>
+        </div>
+        <div id="jList" class="jlist">—</div>
+      </div>
       <div class="box" style="margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;text-align:center">
         <div><label>QR صفحة إدخال المجموعات</label><div class="qr" id="qr"></div><div class="hint" id="qrUrl" style="direction:ltr;word-break:break-all"></div></div>
         <div><label>رابط بطاقة المحكّمات</label><div class="qr" id="qrJ"></div><div class="hint" id="qrJUrl" style="direction:ltr;word-break:break-all"></div></div>
@@ -773,7 +784,7 @@ function showPanel() {
   adminOrder = [...order]; paintOrder();
   makeQR('qr', 'qrUrl', 'submit.html', 200);
   makeQR('qrJ', 'qrJUrl', 'judge.html', 200);
-  loadProgress();
+  loadProgress(); loadJudges(); paintTeams();
   if (pendingWinners) { pendingWinners = false; $('admin').classList.remove('on'); openWinners(); }
 }
 function makeQR(box, label, page, size) {
@@ -781,6 +792,55 @@ function makeQR(box, label, page, size) {
   if (label) $(label).textContent = url;
   $(box).innerHTML = '';
   if (window.QRCode) new QRCode($(box), { text: url, width: size, height: size });
+}
+/* أسماء المجموعات (للمشرفة) */
+function paintTeams() {
+  const list = allTeams().map(n => teams[n]);
+  $('tList').innerHTML = list.map(t => `<div class="jrow tr">
+    <span class="jno">${t.team_no}</span>
+    <input type="text" id="tn${t.team_no}" value="${esc(t.team || '')}" placeholder="اسم الفريق" maxlength="100" dir="auto">
+    <button class="btn sm primary" onclick="saveTeam(${t.team_no}, this)">حفظ</button></div>`).join('') || '<div class="hint">لا توجد مجموعات.</div>';
+}
+async function saveTeam(n, btn) {
+  const name = $('tn' + n).value.trim();
+  if (!name) { toast('اكتبي اسم الفريق', true); return; }
+  btn.disabled = true;
+  try {
+    await API.rpc('hk_submit', { p_team_no: n, p_code: adminCode, p_data: { team: name } });
+    toast('حُفظ اسم المجموعة ' + n); refresh();
+  } catch (e) { toast(e.message, true); }
+  btn.disabled = false;
+}
+/* المحكّمات (للمشرفة) */
+let judgesAdm = [];
+async function loadJudges() {
+  $('jList').textContent = 'جارٍ التحميل…';
+  try { judgesAdm = await API.rpc('hk_judges_admin', { p_code: adminCode }) || []; paintJudges(); }
+  catch (e) { $('jList').innerHTML = '<div class="hint">' + (/function|404|PGRST/.test(e.message) ? 'شغّلي ملف تحديث المحكّمات في Supabase أولاً.' : esc(e.message)) + '</div>'; }
+}
+function paintJudges() {
+  $('jList').innerHTML = judgesAdm.map(j => `<div class="jrow">
+    <span class="jno">${j.judge_no}</span>
+    <input type="text" id="jn${j.judge_no}" value="${esc(j.name)}" placeholder="اسم المحكّمة" dir="auto">
+    <input type="text" id="jc${j.judge_no}" value="${esc(j.code)}" placeholder="الرمز" style="direction:ltr;text-align:center;text-transform:uppercase">
+    <button class="btn sm primary" onclick="saveJudge(${j.judge_no}, this)">حفظ</button></div>`).join('') || '<div class="hint">لا توجد محكّمات.</div>';
+}
+function addJudgeRow() {
+  const n = judgesAdm.reduce((a, j) => Math.max(a, j.judge_no), 0) + 1;
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const code = Array.from({ length: 6 }, () => abc[Math.floor(Math.random() * abc.length)]).join('');
+  judgesAdm.push({ judge_no: n, name: '', code }); paintJudges(); $('jn' + n).focus();
+}
+async function saveJudge(n, btn) {
+  const name = $('jn' + n).value.trim(), code = $('jc' + n).value.trim().toUpperCase();
+  if (!name) { toast('اكتبي اسم المحكّمة'); return; }
+  btn.disabled = true;
+  try {
+    await API.rpc('hk_judge_set', { p_code: adminCode, p_judge_no: n, p_name: name, p_new_code: code });
+    const j = judgesAdm.find(x => x.judge_no === n); j.name = name; j.code = code; $('jc' + n).value = code;
+    toast('حُفظت بيانات المحكّمة ' + n); report = null; loadReport();
+  } catch (e) { toast(e.message, true); }
+  btn.disabled = false;
 }
 /* تقرير الدرجات (للمشرفة) */
 let report = null;
