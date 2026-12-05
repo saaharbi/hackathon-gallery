@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بطاقة تقييم المحكّمات</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* مكتب لجنة التحكيم: قائمة الأعمال كنصوص جدارية، والمقياس أرقام عربية بخط نحاسي */
+.layout{display:grid;grid-template-columns:300px 1fr;gap:40px;align-items:start}
+.tl{display:flex;flex-direction:column;border-top:1px solid rgba(255,255,255,.1)}
+.ti{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid rgba(255,255,255,.1);cursor:pointer;position:relative;transition:background .2s}
+.ti::before{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:var(--brass);transform:scaleY(0);transition:transform .3s}
+.ti.on{background:rgba(132,243,194,.08)} .ti.on::before{transform:scaleY(1)}
+.ti .n{font-family:var(--display);font-size:26px;color:rgba(255,255,255,.45);text-align:center}
+.ti.on .n{color:var(--brass)}
+.ti strong{font-weight:500;color:#ffffff;font-size:15px;line-height:1.5}
+.ti .st{font-size:13px;white-space:nowrap;color:#82909F}
+.ti .st.ok{color:var(--brass);font-family:var(--display);font-size:18px}
+.crit{padding:18px 0 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.crit .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;color:#ffffff;font-family:var(--display);font-size:19px;font-weight:500}
+.crit .hd span{font-family:var(--body);color:#82909F;font-size:13px;font-weight:400}
+.desc{font-size:13.5px;color:#9fb0c4;margin:-6px 0 12px;line-height:1.7}
+.pts{display:flex;align-items:center;gap:12px}
+.pts input[type=range]{flex:1;accent-color:#84F3C2;height:28px}
+.pb{width:40px;height:40px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;font-size:20px;cursor:pointer;flex:none}
+.pb:hover{border-color:var(--brass)}
+.pv{min-width:86px;text-align:left;font-size:24px;font-weight:700;color:var(--brass);direction:ltr;font-variant-numeric:tabular-nums}
+.pv small{font-size:14px;color:#82909F;font-weight:400}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);border:1px solid rgba(255,255,255,.12)}
+.scale button{padding:12px 0;border:0;border-left:1px solid rgba(255,255,255,.12);background:transparent;color:#d3dde8;font-family:var(--display);font-size:19px;cursor:pointer;transition:background .15s,color .15s}
+.scale button:last-child{border-left:0}
+.scale button:hover{background:rgba(132,243,194,.1)}
+.scale button.on{background:var(--brass);color:#010834}
+.total{font-family:var(--display);font-size:46px;color:var(--brass);line-height:1}
+.sheet-head h2{font-family:var(--display);font-weight:500;color:#ffffff}
+@media (max-width:820px){.layout{grid-template-columns:1fr;gap:26px}.scale{grid-template-columns:repeat(5,1fr)}.scale button:nth-child(5){border-left:0}.scale button:nth-child(-n+5){border-bottom:1px solid rgba(255,255,255,.12)}}
+</style>
+</head>
+<body class="room">
+<div class="wrap" style="max-width:1050px">
+  <header><div class="brand"><img class="logo" src="assets/logo-white.png" alt="جامعة طيبة Taibah University" onerror="this.hidden=true"><div class="title"><div class="inst">جامعة طيبة، لجنة التحكيم</div><h1>بطاقة تقييم المحكّمات</h1><p id="evSub">ضعي لكل معيار درجته من الدرجة القصوى المحددة في دليل المسابقة، ويُحسب المجموع من 100 تلقائياً.</p></div></div>
+    <div class="actions" id="who"></div></header>
+
+  <div class="box" id="login" style="max-width:520px">
+    <label>رمز المحكّمة</label>
+    <div class="row"><input type="text" id="code" style="flex:1;text-transform:uppercase;letter-spacing:3px;direction:ltr;text-align:center" maxlength="12">
+    <button class="btn primary" onclick="login()">دخول</button></div>
+    <div class="err" id="err1"></div>
+  </div>
+
+  <div id="main" style="display:none">
+    <div id="closedMsg" class="box" style="display:none;margin-bottom:16px;border-color:var(--warn)">التحكيم مغلق حالياً — يمكنك الاطلاع على تقييماتك، ولا يمكن الحفظ حتى تفتحه المشرفة.</div>
+    <div class="layout">
+      <div><div class="hint" id="prog" style="margin-bottom:8px"></div><div class="tl" id="teams"></div></div>
+      <div id="sheet" class="box"><div class="hint">اختاري مجموعة من القائمة لبدء التقييم.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="viewer">
+  <div class="bar"><button class="btn sm" onclick="$('viewer').classList.remove('on')">إغلاق</button><div class="grow" id="vTitle"></div></div>
+  <div class="stage" id="stage"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const ar = (n, p) => String(n).padStart(p || 0, '0').replace(/\d/g, d => '0123456789'[d]);
+let settings = {}, criteria = [], teams = [], mine = {}, code = '', judge = null, cur = 0, draft = {};
+
+async function login(silent) {
+  $('err1').textContent = '';
+  const c = (silent || $('code').value).trim().toUpperCase();
+  if (!c) { $('err1').textContent = 'أدخلي الرمز'; return; }
+  try {
+    const r = await API.rpc('hk_judge_login', { p_code: c });
+    if (!r || !r.length) { $('err1').textContent = 'الرمز غير صحيح'; try { sessionStorage.removeItem('hk_judge'); } catch (e) {} return; }
+    judge = r[0]; code = c; try { sessionStorage.setItem('hk_judge', c); } catch (e) {}
+    await loadAll();
+    $('login').style.display = 'none'; $('main').style.display = '';
+    $('who').innerHTML = `<span style="color:#ffffff;font-family:var(--display)">${esc(judge.name)}</span><button class="lnk" onclick="logout()">تسجيل الخروج</button>`;
+  } catch (e) { $('err1').textContent = 'تعذّر الاتصال: ' + e.message; }
+}
+function logout() { try { sessionStorage.removeItem('hk_judge'); } catch (e) {} location.reload(); }
+
+async function loadAll() {
+  const [s] = await API.get('hk_settings?id=eq.1&select=*'); settings = s || {};
+  criteria = await API.get('hk_criteria?select=*&order=id');
+  teams = await API.get('hk_posters?select=*&order=team_no');
+  const ord = settings.team_order || [];
+  teams.sort((a, b) => { const ia = ord.indexOf(a.team_no), ib = ord.indexOf(b.team_no); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  const sc = await API.rpc('hk_judge_scores', { p_code: code });
+  mine = {}; (sc || []).forEach(r => mine[r.team_no] = r);
+  $('closedMsg').style.display = settings.judging_open ? 'none' : '';
+  paintTeams();
+}
+const weighted = s => criteria.reduce((a, c) => a + Math.min(Math.max(+(s[c.id] || 0), 0), c.weight), 0);
+function paintTeams() {
+  const done = teams.filter(t => mine[t.team_no]).length;
+  $('prog').textContent = `قيّمتِ ${ar(done)} من ${ar(teams.length)} أعمال`;
+  $('teams').innerHTML = teams.map(t => `<div class="ti ${t.team_no === cur ? 'on' : ''}" style="--c:${esc(t.color)}" onclick="openTeam(${t.team_no})">
+    <div class="n">${ar(t.team_no, 2)}</div><div><strong>${esc(t.title || t.team)}</strong><div class="hint" style="margin:0">${esc(t.team)}</div></div>
+    <div class="st ${mine[t.team_no] ? 'ok' : 'no'}">${mine[t.team_no] ? '' + weighted(mine[t.team_no].scores).toFixed(1) : 'لم تُقيَّم'}</div></div>`).join('');
+}
+function openTeam(n) {
+  cur = n; const t = teams.find(x => x.team_no === n);
+  draft = Object.assign({}, mine[n] ? mine[n].scores : {});
+  const note = mine[n] ? mine[n].note || '' : '';
+  $('sheet').innerHTML = `
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <div><div class="eyebrow" style="margin:0">المجموعة ${ar(t.team_no, 2)}، ${esc(t.team)}</div><h2 class="sheet-head" style="margin:4px 0 0;font-size:24px;font-family:var(--display);font-weight:500;color:#ffffff">${esc(t.title || '—')}</h2></div>
+      ${hasContent(t) ? `<button class="btn sm" onclick="view(${n})">مشاهدة البوستر</button>` : ''}</div>
+    ${criteria.map(c => `<div class="crit"><div class="hd">${esc(c.name)} <span>من ${ar(c.weight)} درجة</span></div>
+      ${c.description ? `<div class="desc">${esc(c.description)}</div>` : ''}
+      <div class="pts"><button class="pb" onclick="stepScore(${c.id},-1)" aria-label="إنقاص">−</button>
+      <input type="range" min="0" max="${c.weight}" step="1" value="${draft[c.id] ?? 0}" data-c="${c.id}" oninput="setScore(${c.id},this.value)" aria-label="${esc(c.name)}">
+      <button class="pb" onclick="stepScore(${c.id},1)" aria-label="زيادة">+</button>
+      <div class="pv" id="pv${c.id}"></div></div></div>`).join('')}
+    <label>ملاحظات (اختياري)</label><textarea id="note" maxlength="1000">${esc(note)}</textarea>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <div>الدرجة الموزونة: <span class="total" id="tot">—</span> <span class="hint">من 100</span></div>
+      <button class="btn primary" id="saveBtn" onclick="saveScore()" ${settings.judging_open ? '' : 'disabled'}>حفظ التقييم</button></div>
+    <div class="err" id="err2"></div>`;
+  paintScale(); paintTeams();
+  if (innerWidth < 780) $('sheet').scrollIntoView({ behavior: 'smooth' });
+}
+function setScore(c, v) { draft[c] = +v; paintScale(); }
+function stepScore(c, d) { const cr = criteria.find(x => x.id === c); draft[c] = Math.min(cr.weight, Math.max(0, (draft[c] ?? (d > 0 ? 0 : 1)) + d)); paintScale(); }
+function paintScale() {
+  criteria.forEach(c => { const v = draft[c.id], el = $('pv' + c.id), r = document.querySelector(`input[data-c="${c.id}"]`); if (el) el.innerHTML = (v === undefined ? '—' : ar(v)) + ` <small>/ ${ar(c.weight)}</small>`; if (r && v !== undefined) r.value = v; });
+  const complete = criteria.every(c => draft[c.id] !== undefined && draft[c.id] !== null && draft[c.id] !== '');
+  $('tot').textContent = complete ? ar(weighted(draft).toFixed(1)) : '—';
+}
+function view(n) { const t = teams.find(x => x.team_no === n); $('stage').innerHTML = `<div style="width:100%;max-width:820px">${scaledPoster(t, settings)}</div>`; $('vTitle').textContent = t.title; $('viewer').classList.add('on'); fitSoon($('stage')); }
+async function saveScore() {
+  $('err2').textContent = '';
+  if (!criteria.every(c => draft[c.id] !== undefined && draft[c.id] !== null && draft[c.id] !== '')) { $('err2').textContent = 'ضعي درجة لكل المعايير قبل الحفظ'; return; }
+  $('saveBtn').disabled = true;
+  try {
+    const scores = {}; criteria.forEach(c => scores[c.id] = +draft[c.id]);
+    await API.rpc('hk_score', { p_code: code, p_team_no: cur, p_scores: scores, p_note: $('note').value.trim() });
+    mine[cur] = { team_no: cur, scores, note: $('note').value.trim() };
+    toast('تم حفظ التقييم'); paintTeams();
+    const next = teams.find(t => !mine[t.team_no]); if (next) setTimeout(() => openTeam(next.team_no), 600);
+  } catch (e) { $('err2').textContent = e.message; }
+  $('saveBtn').disabled = false;
+}
+try { const s = sessionStorage.getItem('hk_judge'); if (s) login(s); } catch (e) {}
+</script>
+</body>
+</html>

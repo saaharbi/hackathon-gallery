@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعليق العمل في المعرض</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.part{margin-top:34px}
+.part h3{margin:0 0 4px;font-size:19px;font-weight:700;color:#fff}
+.part > .hint{margin:0 0 18px}
+.en{direction:ltr;unicode-bidi:isolate;color:var(--mint);font-weight:600;font-size:12px;margin-inline-start:8px}
+.drop{border:1px dashed rgba(132,243,194,.4);padding:18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.drop .st{font-size:13px;color:#9fb0c4}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.thumbs img{height:70px;aspect-ratio:16/9;object-fit:cover;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.thumbs .fig{height:110px;aspect-ratio:auto}
+.bar-p{height:3px;background:rgba(255,255,255,.1);margin-top:12px;display:none}
+.bar-p i{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
+.ltr{direction:ltr;text-align:left}
+</style>
+</head>
+<body class="room">
+<div class="wrap" style="max-width:920px">
+  <header>
+    <div class="brand"><img class="logo" src="assets/logo-white.png" alt="جامعة طيبة Taibah University" onerror="this.hidden=true"><div class="title">
+      <div class="inst">Mathematical Modeling Hackathon</div>
+      <h1 id="evTitle">تعليق عملكِ في المعرض</h1>
+      <p>اختاري رقم مجموعتكِ وأدخلي الرمز الذي استلمتِه من المشرفة. يمكنكِ كتابة أقسام البوستر هنا فيُنشأ بقالب الهاكاثون الرسمي، أو رفع البوستر الجاهز، ثم رفع شرائح العرض.</p>
+    </div></div>
+    <div class="actions"><a class="lnk" href="index.html">زيارة المعرض</a></div>
+  </header>
+
+  <!-- الدخول -->
+  <div class="box" id="step1">
+    <div class="eyebrow">الدخول</div><label>رقم المجموعة</label>
+    <div class="teams" id="teamBtns"></div>
+    <div style="margin-top:20px"><label>رمز الدخول</label>
+      <div class="row"><input type="text" id="code" style="flex:1;text-transform:uppercase;letter-spacing:3px;direction:ltr;text-align:center" maxlength="12" placeholder="AB12CD">
+      <button class="btn primary" id="loginBtn" onclick="login()">دخول</button></div></div>
+    <div class="err" id="err1"></div>
+  </div>
+
+  <div id="step2" style="display:none">
+    <div class="row" style="justify-content:space-between">
+      <strong id="who" style="font-size:24px;font-weight:700;color:#fff"></strong>
+      <button class="lnk" onclick="logout()">تغيير المجموعة</button>
+    </div>
+
+    <!-- 1 -->
+    <div class="part box">
+      <h3>1. بيانات المشروع والفريق</h3>
+      <p class="hint">اكتبي بلغة البوستر نفسها، الإنجليزية كما في القالب أو العربية.</p>
+      <div class="form">
+        <div class="full"><label>عنوان المشروع <span class="en">Project title</span></label><input type="text" id="f_title" maxlength="200" dir="auto"></div>
+        <div><label>اسم الفريق <span class="en">Team</span></label><input type="text" id="f_team" maxlength="100" dir="auto"></div>
+        <div><label>المشرفة <span class="en">Supervisor</span></label><input type="text" id="f_supervisor" maxlength="150" dir="auto"></div>
+        <div class="full"><label>العضوات <span class="en">Members</span></label><input type="text" id="f_members" maxlength="400" dir="auto"></div>
+      </div>
+    </div>
+
+    <!-- 2 -->
+    <div class="part box">
+      <h3>2. أقسام البوستر بقالب A1</h3>
+      <p class="hint">تظهر الأقسام في البوستر بالترتيب نفسه، والقسم الفارغ لا يظهر.</p>
+      <div class="form">
+        <div class="full"><label>النتيجة الرئيسة في جملة واحدة <span class="en">Key finding</span></label><textarea id="f_takeaway" maxlength="300" dir="auto" style="min-height:64px"></textarea></div>
+        <div><label>المشكلة والهدف <span class="en">Problem and Objective</span></label><textarea id="f_problem" maxlength="1500" dir="auto"></textarea></div>
+        <div><label>البيانات والافتراضات <span class="en">Data and Assumptions</span></label><textarea id="f_data" maxlength="1500" dir="auto"></textarea></div>
+        <div><label>النموذج الرياضي <span class="en">Mathematical Model</span></label><textarea id="f_model" maxlength="1500" dir="auto"></textarea></div>
+        <div><label>النتائج والتحقق <span class="en">Results and Validation</span></label><textarea id="f_results" maxlength="1500" dir="auto"></textarea></div>
+        <div class="full"><label>الخلاصة والقيود <span class="en">Conclusion and Limitations</span></label><textarea id="f_conclusion" maxlength="1500" dir="auto"></textarea></div>
+        <div class="full"><label>المراجع <span class="en">References</span></label><textarea id="f_refs" maxlength="1000" dir="auto" style="min-height:70px"></textarea></div>
+        <div class="full"><label>شكل أو رسم بياني أو جدول <span class="en">Figure</span></label>
+          <div class="drop"><input type="file" id="figFile" accept="image/*" onchange="pickFigure(this)"><span class="st" id="figSt">صورة PNG أو JPG</span>
+            <button class="btn sm" id="rmFig" style="display:none" onclick="removeFigure()">حذف الشكل</button></div></div>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="part box">
+      <h3>3. أو ارفعي البوستر الجاهز</h3>
+      <p class="hint">إن صممتنّ البوستر على قالب PowerPoint، احفظيه بصيغة PDF أو صورة وارفعيه هنا، فيُعلَّق كما هو بدل البوستر المُنشأ من الأقسام.</p>
+      <div class="drop"><input type="file" id="posterFile" accept="image/*,application/pdf" onchange="pickPoster(this)"><span class="st" id="posterSt">PDF أو صورة</span>
+        <button class="btn sm" id="rmImg" style="display:none" onclick="removeImage()">حذف البوستر المرفوع</button></div>
+    </div>
+
+    <div class="row" style="margin-top:22px">
+      <button class="btn primary" id="saveBtn" onclick="save()">تعليق العمل في المعرض</button>
+      <span class="hint">يمكنكِ التعديل وإعادة الحفظ حتى إغلاق الإدخال.</span>
+    </div>
+    <div class="err" id="err2"></div>
+
+    <!-- 4 -->
+    <div class="part box">
+      <h3>4. شرائح العرض التقديمي</h3>
+      <p class="hint">احفظي عرض PowerPoint المبني على قالب الهاكاثون بصيغة PDF (ملف ← حفظ باسم ← PDF) وارفعيه هنا، أو اختاري صور الشرائح. تُعرض الشرائح في القاعة وقت عرض مجموعتكِ، والرفع الجديد يستبدل القديم.</p>
+      <div class="drop"><input type="file" id="slideFile" accept="application/pdf,image/*" multiple onchange="pickSlides(this)"><span class="st" id="slideSt"></span></div>
+      <div class="thumbs" id="slideThumbs"></div>
+      <div class="bar-p" id="slBar"><i></i></div>
+      <div class="row" style="margin-top:16px"><button class="btn" id="slideBtn" onclick="uploadSlides()" disabled>رفع الشرائح</button></div>
+      <div class="err" id="err3"></div>
+    </div>
+
+    <div class="eyebrow" style="margin-top:50px">هكذا سيُعلَّق عملكِ على جدار المعرض</div>
+    <div id="preview"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+let settings = null, teamNo = 0, code = '', data = {}, newImage, newFigure, pendingSlides = [];
+const FIELDS = ['team', 'title', 'members', 'supervisor', 'takeaway', 'problem', 'data', 'model', 'results', 'conclusion', 'refs'];
+const two = n => String(n).padStart(2, '0');
+
+async function init() {
+  try {
+    const [s] = await API.get('hk_settings?id=eq.1&select=*'); settings = s || {};
+    if (settings.title) $('evTitle').textContent = 'تعليق عملكِ في ' + settings.title;
+    const rows = await API.get('hk_posters?select=team_no,color&order=team_no');
+    $('teamBtns').innerHTML = rows.map(r => `<button style="--c:${esc(r.color)}" data-n="${r.team_no}" onclick="pickTeam(${r.team_no})">${two(r.team_no)}<small>المجموعة</small></button>`).join('');
+    if (settings.locked) $('err1').textContent = 'تم إغلاق الإدخال من قبل المشرفة.';
+    try { const saved = JSON.parse(sessionStorage.getItem('hk_team') || 'null'); if (saved) { pickTeam(saved.n); $('code').value = saved.c; login(); } } catch (e) {}
+  } catch (e) { $('err1').textContent = 'تعذّر الاتصال بقاعدة البيانات، راجعي ملف config.js'; }
+}
+function pickTeam(n) { teamNo = n; document.querySelectorAll('#teamBtns button').forEach(b => b.classList.toggle('on', +b.dataset.n === n)); }
+
+async function login() {
+  $('err1').textContent = '';
+  const c = $('code').value.trim().toUpperCase();
+  if (!teamNo) { $('err1').textContent = 'اختاري رقم المجموعة أولاً'; return; }
+  if (!c) { $('err1').textContent = 'أدخلي رمز الدخول'; return; }
+  $('loginBtn').disabled = true;
+  try {
+    const ok = await API.rpc('hk_check', { p_team_no: teamNo, p_code: c });
+    if (!ok) { $('err1').textContent = 'الرمز غير صحيح لهذه المجموعة'; return; }
+    code = c; try { sessionStorage.setItem('hk_team', JSON.stringify({ n: teamNo, c })); } catch (e) {}
+    const [row] = await API.get(`hk_posters?team_no=eq.${teamNo}&select=*`);
+    data = row; newImage = undefined; newFigure = undefined; pendingSlides = []; fill();
+    $('step1').style.display = 'none'; $('step2').style.display = '';
+    loadSlideCount();
+  } catch (e) { $('err1').textContent = 'تعذّر الاتصال: ' + e.message; }
+  finally { $('loginBtn').disabled = false; }
+}
+function logout() { try { sessionStorage.removeItem('hk_team'); } catch (e) {} $('step2').style.display = 'none'; $('step1').style.display = ''; $('code').value = ''; }
+
+function fill() {
+  $('who').textContent = 'المجموعة ' + two(teamNo);
+  if (!data.model && data.solution) data.model = data.solution;
+  if (!data.conclusion && data.impact) data.conclusion = data.impact;
+  FIELDS.forEach(k => { $('f_' + k).value = data[k] || ''; $('f_' + k).oninput = preview; });
+  preview();
+}
+function current() {
+  const o = { team_no: teamNo, color: data.color };
+  FIELDS.forEach(k => o[k] = $('f_' + k).value.trim());
+  o.image = newImage !== undefined ? newImage : data.image;
+  o.figure = newFigure !== undefined ? newFigure : data.figure;
+  return o;
+}
+function preview() {
+  const t = current();
+  $('rmImg').style.display = t.image ? '' : 'none';
+  $('posterSt').textContent = t.image ? 'بوستر مرفوع، يُعلَّق كما هو' : 'PDF أو صورة';
+  $('rmFig').style.display = t.figure ? '' : 'none';
+  $('figSt').textContent = t.figure ? 'الشكل مرفق' : 'صورة PNG أو JPG';
+  $('preview').innerHTML = `<div style="display:flex;justify-content:center;padding:34px 0 10px"><div class="gframe"><div class="gmat"><div style="width:min(540px,74vw)">${scaledPoster(t, settings, true)}</div></div></div></div>`;
+  fitSoon($('preview'));
+}
+
+/* قراءة ملفات PDF في المتصفح (pdf.js) */
+let pdfReady = null;
+function loadPdfJs() {
+  if (pdfReady) return pdfReady;
+  pdfReady = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(pdfjsLib); };
+    s.onerror = () => rej(new Error('تعذّر تحميل قارئ PDF، تحقّقي من الاتصال'));
+    document.head.appendChild(s);
+  });
+  return pdfReady;
+}
+async function pdfToImages(file, maxPages, width, onPage) {
+  const lib = await loadPdfJs();
+  const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const n = Math.min(pdf.numPages, maxPages), out = [];
+  for (let i = 1; i <= n; i++) {
+    const page = await pdf.getPage(i), v0 = page.getViewport({ scale: 1 }), scale = width / v0.width, vp = page.getViewport({ scale });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    out.push(c.toDataURL('image/jpeg', .82)); if (onPage) onPage(i, n);
+  }
+  return out;
+}
+const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+
+async function pickPoster(inp) {
+  const f = inp.files[0]; if (!f) return;
+  $('posterSt').textContent = 'جارٍ تجهيز البوستر…';
+  try {
+    newImage = isPdf(f) ? (await pdfToImages(f, 1, 1700))[0] : await compressImage(f, 1700, .82);
+    preview(); toast('البوستر جاهز، اضغطي «تعليق العمل في المعرض»');
+  } catch (e) { $('posterSt').textContent = 'تعذّر قراءة الملف'; toast(e.message, true); }
+}
+function removeImage() { newImage = ''; $('posterFile').value = ''; preview(); }
+async function pickFigure(inp) {
+  const f = inp.files[0]; if (!f) return;
+  try { newFigure = await compressImage(f, 1200, .85); preview(); } catch (e) { toast(e.message, true); }
+}
+function removeFigure() { newFigure = ''; $('figFile').value = ''; preview(); }
+
+async function save() {
+  $('err2').textContent = '';
+  const t = current();
+  if (!t.title && !t.image) { $('err2').textContent = 'اكتبي عنوان المشروع على الأقل، أو ارفعي البوستر الجاهز'; return; }
+  const payload = { color: t.color };
+  FIELDS.forEach(k => payload[k] = t[k]);
+  if (newImage !== undefined) payload.image = newImage;
+  if (newFigure !== undefined) payload.figure = newFigure;
+  $('saveBtn').disabled = true; $('saveBtn').textContent = 'جارٍ الحفظ…';
+  try {
+    await API.rpc('hk_submit', { p_team_no: teamNo, p_code: code, p_data: payload });
+    Object.assign(data, payload); newImage = undefined; newFigure = undefined;
+    toast('عُلِّق العمل في المعرض، ويظهر على الشاشة خلال ثوانٍ');
+  } catch (e) { $('err2').textContent = e.message; }
+  $('saveBtn').disabled = false; $('saveBtn').textContent = 'تعليق العمل في المعرض';
+}
+
+/* الشرائح */
+async function loadSlideCount() {
+  try { const r = await API.get(`hk_slides?team_no=eq.${teamNo}&select=team_no,idx,updated_at`); $('slideSt').textContent = r.length ? `مرفوع حالياً: ${r.length} شرائح` : 'لم تُرفع شرائح بعد'; }
+  catch (e) { $('slideSt').textContent = ''; }
+}
+async function pickSlides(inp) {
+  const files = [...inp.files]; if (!files.length) return;
+  $('err3').textContent = ''; pendingSlides = []; $('slideThumbs').innerHTML = ''; $('slideBtn').disabled = true;
+  try {
+    for (const f of files) {
+      if (isPdf(f)) { $('slideSt').textContent = 'جارٍ قراءة ملف PDF…'; pendingSlides.push(...await pdfToImages(f, 20, 1600, (i, n) => $('slideSt').textContent = `قراءة الشريحة ${i} من ${n}`)); }
+      else pendingSlides.push(await compressImage(f, 1600, .82));
+      if (pendingSlides.length >= 20) break;
+    }
+    pendingSlides = pendingSlides.slice(0, 20);
+    $('slideThumbs').innerHTML = pendingSlides.map(s => `<img src="${s}" alt="">`).join('');
+    $('slideSt').textContent = `${pendingSlides.length} شرائح جاهزة للرفع`; $('slideBtn').disabled = !pendingSlides.length;
+  } catch (e) { $('err3').textContent = e.message || 'تعذّر قراءة الملف'; }
+}
+async function uploadSlides() {
+  if (!pendingSlides.length) return;
+  $('slideBtn').disabled = true; $('slBar').style.display = 'block'; $('err3').textContent = '';
+  const n = pendingSlides.length;
+  try {
+    for (let i = 0; i < n; i++) {
+      await API.rpc('hk_slide', { p_team_no: teamNo, p_code: code, p_idx: i + 1, p_total: n, p_image: pendingSlides[i] });
+      $('slBar').firstElementChild.style.width = ((i + 1) / n * 100) + '%';
+      $('slideSt').textContent = `رُفعت ${i + 1} من ${n}`;
+    }
+    toast('رُفعت الشرائح، وتظهر في القاعة وقت عرض مجموعتكِ'); pendingSlides = []; loadSlideCount();
+  } catch (e) { $('err3').textContent = e.message; $('slideBtn').disabled = false; }
+  setTimeout(() => { $('slBar').style.display = 'none'; $('slBar').firstElementChild.style.width = '0'; }, 1200);
+}
+init();
+</script>
+</body>
+</html>
