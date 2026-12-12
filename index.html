@@ -248,6 +248,7 @@ body{overflow:hidden;background:var(--paint-lo)}
     <div><div class="inst">فقرات الحفل</div><h2 class="room-h">الافتتاح</h2></div>
     <nav class="nav-txt">
       <button onclick="playCer('anthem')">السلام الملكي</button>
+      <button class="quiet" onclick="playCer('anthemFile')" title="عند انقطاع الإنترنت">السلام الملكي (ملف)</button>
       <button onclick="playCer('quran')">القرآن الكريم</button>
       <button id="cerPause" onclick="pauseCer()">إيقاف مؤقت</button>
       <button class="quiet" onclick="toggleFS()">ملء الشاشة</button>
@@ -259,6 +260,7 @@ body{overflow:hidden;background:var(--paint-lo)}
     <div class="cer-k" id="cerK">هاكاثون النمذجة الرياضية</div>
     <h1 class="cer-t" id="cerT">حفل الافتتاح</h1>
     <p class="cer-s" id="cerS">اختاري الفقرة من الأعلى</p>
+    <div class="cer-yt" id="cerYt" hidden></div>
     <div class="cer-bar"><i id="cerBar"></i></div>
     <div class="cer-hint" id="cerHint"></div>
   </div>
@@ -275,6 +277,8 @@ body{overflow:hidden;background:var(--paint-lo)}
 .cer-s{margin:0;font-size:clamp(16px,1.5vw,22px);color:var(--mist);min-height:1.6em}
 .cer-bar{width:min(420px,60vw);height:2px;background:rgba(255,255,255,.1);margin-top:5vh;overflow:hidden}
 .cer-bar i{display:block;height:100%;width:0;background:var(--mint);box-shadow:0 0 12px rgba(132,243,194,.7);transition:width .3s linear}
+.cer-yt{width:min(560px,80vw);aspect-ratio:16/9;margin-top:4vh;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(132,243,194,.25),0 30px 60px -20px rgba(0,0,0,.7)}
+.cer-yt iframe{width:100%;height:100%;border:0;display:block}
 .cer-hint{margin-top:2.4vh;font-size:14px;color:#8fa1b6;min-height:1.4em}
 .cer-stage .cer-k,.cer-stage .cer-t,.cer-stage .cer-s{transition:opacity .8s,transform .8s}
 .cer-stage.swap .cer-k,.cer-stage.swap .cer-t,.cer-stage.swap .cer-s{opacity:0;transform:translateY(10px)}
@@ -804,9 +808,23 @@ function closeSlides() { $('slides').classList.remove('on'); }
 /* ===== لوحة المفاتيح والسحب ===== */
 /* فقرات الافتتاح: ملفات صوتية يرفعها المنظمون في assets/audio */
 const CER = {
-  anthem: { src: 'assets/audio/anthem.mp3', k: 'نتشرّف بالوقوف', t: 'السلام الملكي', s: 'المملكة العربية السعودية' },
-  quran:  { src: 'assets/audio/quran.mp3',  k: 'بسم الله الرحمن الرحيم', t: 'القرآن الكريم', s: 'تلاوة عطرة' }
+  /* السلام الملكي من يوتيوب: عدّلي start و end بالثواني عند الحاجة، أو اتركي end فارغاً للتشغيل حتى النهاية */
+  anthem: { yt: 'T7KLb32zWSE', start: 0, end: null, k: 'نتشرّف بالوقوف', t: 'السلام الملكي', s: 'المملكة العربية السعودية' },
+  anthemFile: { src: 'assets/audio/anthem.mp3', k: 'نتشرّف بالوقوف', t: 'السلام الملكي', s: 'المملكة العربية السعودية' },
+  quran:  { src: 'assets/audio/quran.mp3', k: 'بسم الله الرحمن الرحيم', t: 'القرآن الكريم', s: 'تلاوة عطرة' }
 };
+let cerYtOn = false;
+function ytCmd(func) { const f = document.querySelector('#cerYt iframe'); if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*'); }
+function stopYt() { cerYtOn = false; $('cerYt').innerHTML = ''; $('cerYt').hidden = true; }
+function playYt(c) {
+  const a = $('cerAudio'); a.pause();
+  const q = new URLSearchParams({ autoplay: 1, start: c.start || 0, rel: 0, modestbranding: 1, playsinline: 1, enablejsapi: 1, controls: 1 });
+  if (c.end) q.set('end', c.end);
+  $('cerYt').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${c.yt}?${q}" title="${esc(c.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  $('cerYt').hidden = false; cerYtOn = true; $('cerBar').parentElement.hidden = true;
+  $('cerStage').classList.add('playing'); $('cerPause').textContent = 'إيقاف مؤقت';
+  $('cerHint').textContent = 'إن لم يبدأ التشغيل تلقائياً فاضغطي زر التشغيل داخل المقطع. وعند انقطاع الإنترنت استخدمي «السلام الملكي (ملف)».';
+}
 let cerFade = null;
 function openCeremony() { $('ceremony').classList.add('on'); }
 function setCerText(c) {
@@ -817,6 +835,8 @@ function playCer(kind) {
   const c = CER[kind], a = $('cerAudio'); if (!c) return;
   clearInterval(cerFade); SFX.stopLoop && SFX.stopLoop();
   setCerText(c); $('cerHint').textContent = ''; $('cerBar').style.width = '0';
+  stopYt(); $('cerBar').parentElement.hidden = false;
+  if (c.yt) { playYt(c); return; }
   a.pause(); a.src = c.src; a.volume = 1; a.currentTime = 0;
   a.play().then(() => { $('cerStage').classList.add('playing'); $('cerPause').textContent = 'إيقاف مؤقت'; })
     .catch(err => {
@@ -826,11 +846,16 @@ function playCer(kind) {
     });
 }
 function pauseCer() {
+  if (cerYtOn) {
+    const playing = $('cerStage').classList.toggle('playing');
+    ytCmd(playing ? 'playVideo' : 'pauseVideo'); $('cerPause').textContent = playing ? 'إيقاف مؤقت' : 'استئناف'; return;
+  }
   const a = $('cerAudio'); if (!a.src) return;
   if (a.paused) { a.play(); $('cerStage').classList.add('playing'); $('cerPause').textContent = 'إيقاف مؤقت'; }
   else { a.pause(); $('cerStage').classList.remove('playing'); $('cerPause').textContent = 'استئناف'; }
 }
 function stopCer(then) {
+  if (cerYtOn) { stopYt(); $('cerStage').classList.remove('playing'); $('cerBar').parentElement.hidden = false; }
   const a = $('cerAudio'); clearInterval(cerFade);
   if (a.paused) { then && then(); return; }
   cerFade = setInterval(() => {
@@ -864,7 +889,7 @@ document.addEventListener('keydown', e => {
   }
   if ($('ceremony').classList.contains('on')) {
     if (e.key === 'Escape') closeCeremony(); else if (e.key === ' ') { e.preventDefault(); pauseCer(); }
-    else if (e.key === '1') playCer('anthem'); else if (e.key === '2') playCer('quran'); return;
+    else if (e.key === '1') playCer('anthem'); else if (e.key === '2') playCer('quran'); else if (e.key === '3') playCer('anthemFile'); return;
   }
   if ($('votes').classList.contains('on')) { if (e.key === 'Escape') closeVotes(); return; }
   if ($('admin').classList.contains('on')) { if (e.key === 'Escape') $('admin').classList.remove('on'); return; }
