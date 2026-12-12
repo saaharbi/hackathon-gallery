@@ -334,6 +334,30 @@ body{overflow:hidden;background:var(--paint-lo)}
   .reveal .ghost{font-size:min(36vh,30vw)}.reveal .ghost.wide{font-size:min(30vh,24vw)}
   .stage-room::before{width:120vw}
   .stage-room{padding-bottom:16vh}}
+/* ===== شاشة عرض طولية (Portrait) ===== */
+@media (min-width:861px) and (max-aspect-ratio:7/8){
+  .room-h{font-size:clamp(34px,4.2vw,56px)}
+  .room-top .inst{font-size:18px}
+  .vote-room{grid-template-columns:1fr;gap:40px;padding:48px 64px;align-content:start}
+  .vote-call{position:static;display:grid;grid-template-columns:auto 1fr;gap:36px;align-items:center;text-align:right}
+  .vote-call .qr-frame{grid-row:span 3}
+  .qr-mat img,.qr-mat canvas{width:300px!important;height:300px!important}
+  .call{font-size:24px;margin:0}
+  .total span{font-size:clamp(90px,11vw,150px)}
+  .total small{font-size:18px}
+  .race li{grid-template-columns:84px 1fr 120px;padding:26px 0}
+  .race .rk{font-size:54px}
+  .race .nm{font-size:26px;margin-bottom:14px}
+  .race .nm small{font-size:17px}
+  .race .track{height:8px}
+  .race .ct{font-size:50px}
+  .race .ct small{font-size:15px}
+  .stage-room{padding-bottom:4vh}
+  .reveal{max-width:92vw}
+  .reveal .ghost{font-size:min(46vh,78vw)}
+  .sl-top .room-h{font-size:clamp(26px,3.4vw,44px)}
+  .sl-stage{padding:24px 28px}
+}
 </style>
 <div class="toast" id="toast"></div>
 
@@ -387,12 +411,16 @@ function layout() {
   const wall = $('wall'); if (!wall || !order.length) return;
   const W = wall.clientWidth, H = wall.clientHeight, mobile = W < 700;
   const fb = mobile ? 5 : 7, mat = mobile ? 12 : 22, pad = 2 * (fb + mat);
-  const textH = mobile ? 84 : 92, top = mobile ? 30 : 44;
+  const portrait = !mobile && H > W * 1.15;   /* شاشة عرض طولية */
+  const textH = mobile ? 84 : portrait ? 130 : 92;
+  let top = mobile ? 30 : 44;
   let s = (H - top - textH - 20 - pad) / 1131;
-  const maxW = mobile ? W * .7 : Math.min(W * .36, 560);
+  const maxW = mobile ? W * .7 : portrait ? W * .74 : Math.min(W * .36, 560);
   if (800 * s + pad > maxW) s = (maxW - pad) / 800;
   s = Math.max(s, .12);
-  geo = { s, fw: 800 * s + pad, fh: 1131 * s + pad, top, step: (800 * s + pad) * (mobile ? .95 : 1.02) };
+  if (portrait) top = Math.max(44, Math.round((H - (1131 * s + pad) - textH) * .42));
+  document.body.classList.toggle('portrait', portrait);
+  geo = { s, fw: 800 * s + pad, fh: 1131 * s + pad, top, step: (800 * s + pad) * (mobile ? .95 : portrait ? .98 : 1.02) };
   const h = $('hall').style;
   h.setProperty('--s', s); h.setProperty('--fb', fb + 'px'); h.setProperty('--mat', mat + 'px'); h.setProperty('--top', top + 'px');
   h.setProperty('--lamp', Math.round(top * .55) + 'px'); h.setProperty('--wtW', Math.max(geo.fw, Math.min(440, W * .86)) + 'px');
@@ -400,7 +428,7 @@ function layout() {
   const wt = $('placard');
   wt.style.top = (wall.offsetTop + top + geo.fh + 18) + 'px';
   wt.style.right = (W / 2 - geo.fw / 2) + 'px'; wt.style.left = 'auto';
-  if (mobile) { wt.style.right = '50%'; wt.style.transform = 'translateX(50%)'; } else wt.style.transform = '';
+  if (mobile || portrait) { wt.style.right = '50%'; wt.style.transform = 'translateX(50%)'; } else wt.style.transform = '';
   drawCurve(W);
   place();
 }
