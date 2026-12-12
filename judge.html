@@ -17,6 +17,9 @@
 .ti strong{font-weight:500;color:#ffffff;font-size:15px;line-height:1.5}
 .ti .st{font-size:13px;white-space:nowrap;color:#82909F}
 .ti .st.ok{color:var(--brass);font-family:var(--display);font-size:18px}
+.ti .st.pre{color:#ffd2b0;font-size:12.5px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.stt{font-size:13px;color:#9fb0c2;margin-top:6px}
 .crit{padding:18px 0 20px;border-bottom:1px solid rgba(255,255,255,.08)}
 .crit .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;color:#ffffff;font-family:var(--display);font-size:19px;font-weight:500}
 .crit .hd span{font-family:var(--body);color:#82909F;font-size:13px;font-weight:400}
@@ -50,7 +53,7 @@
   </div>
 
   <div id="main" style="display:none">
-    <div id="closedMsg" class="box" style="display:none;margin-bottom:16px;border-color:var(--warn)">التحكيم مغلق حالياً — يمكنك الاطلاع على تقييماتك، ولا يمكن الحفظ حتى تفتحه المشرفة.</div>
+    <div id="closedMsg" class="box" style="display:none;margin-bottom:16px;border-color:var(--warn)"></div>
     <div class="layout">
       <div><div class="hint" id="prog" style="margin-bottom:8px"></div><div class="tl" id="teams"></div></div>
       <div id="sheet" class="box"><div class="hint">اختاري مجموعة من القائمة لبدء التقييم.</div></div>
@@ -93,16 +96,27 @@ async function loadAll() {
   teams.sort((a, b) => { const ia = ord.indexOf(a.team_no), ib = ord.indexOf(b.team_no); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
   const sc = await API.rpc('hk_judge_scores', { p_code: code });
   mine = {}; (sc || []).forEach(r => mine[r.team_no] = r);
-  $('closedMsg').style.display = settings.judging_open ? 'none' : '';
+  const cm = $('closedMsg');
+  if (settings.judging_open) cm.style.display = 'none';
+  else { cm.style.display = ''; cm.textContent = settings.prelim_open
+    ? 'التقييم المبدئي مفتوح: يمكنك وضع ما تريدين من الدرجات وحفظها مبدئياً، ثم تكملينها وتعتمدينها يوم التحكيم.'
+    : 'التحكيم مغلق حالياً. يمكنك الاطلاع على تقييماتك، ولا يمكن الحفظ حتى تفتحه المشرفة.'; }
   paintTeams();
 }
 const weighted = s => criteria.reduce((a, c) => a + Math.min(Math.max(+(s[c.id] || 0), 0), c.weight), 0);
+const filledN = s => criteria.filter(c => s && s[c.id] !== undefined && s[c.id] !== null && s[c.id] !== '').length;
+const isFinal = m => m && m.final !== false;
+function stHTML(m) {
+  if (!m) return '<div class="st no">لم تُقيَّم</div>';
+  if (isFinal(m)) return `<div class="st ok">${weighted(m.scores).toFixed(1)}</div>`;
+  return `<div class="st pre">مبدئي ${ar(filledN(m.scores))} من ${ar(criteria.length)}</div>`;
+}
 function paintTeams() {
-  const done = teams.filter(t => mine[t.team_no]).length;
-  $('prog').textContent = `قيّمتِ ${ar(done)} من ${ar(teams.length)} أعمال`;
+  const done = teams.filter(t => isFinal(mine[t.team_no])).length, pre = teams.filter(t => mine[t.team_no] && !isFinal(mine[t.team_no])).length;
+  $('prog').textContent = `اعتمدتِ ${ar(done)} من ${ar(teams.length)} أعمال` + (pre ? `، و${ar(pre)} مبدئية` : '');
   $('teams').innerHTML = teams.map(t => `<div class="ti ${t.team_no === cur ? 'on' : ''}" style="--c:${esc(t.color)}" onclick="openTeam(${t.team_no})">
     <div class="n">${ar(t.team_no, 2)}</div><div><strong>${esc(t.title || t.team)}</strong><div class="hint" style="margin:0">${esc(t.team)}</div></div>
-    <div class="st ${mine[t.team_no] ? 'ok' : 'no'}">${mine[t.team_no] ? '' + weighted(mine[t.team_no].scores).toFixed(1) : 'لم تُقيَّم'}</div></div>`).join('');
+    ${stHTML(mine[t.team_no])}</div>`).join('');
 }
 function openTeam(n) {
   cur = n; const t = teams.find(x => x.team_no === n);
@@ -121,7 +135,9 @@ function openTeam(n) {
     <label>ملاحظات (اختياري)</label><textarea id="note" maxlength="1000">${esc(note)}</textarea>
     <div class="row" style="margin-top:14px;justify-content:space-between">
       <div>الدرجة الموزونة: <span class="total" id="tot">—</span> <span class="hint">من 100</span></div>
-      <button class="btn primary" id="saveBtn" onclick="saveScore()" ${settings.judging_open ? '' : 'disabled'}>حفظ التقييم</button></div>
+      <div class="btns"><button class="btn" id="draftBtn" onclick="saveScore(false)" ${settings.judging_open || settings.prelim_open ? '' : 'disabled'}>حفظ مبدئي</button>
+      <button class="btn primary" id="saveBtn" onclick="saveScore(true)" ${settings.judging_open ? '' : 'disabled'}>اعتماد التقييم</button></div></div>
+    <div class="stt">${mine[n] ? (isFinal(mine[n]) ? 'هذا التقييم معتمد ويدخل في النتائج.' : 'هذا التقييم مبدئي، ولا يدخل في النتائج حتى تعتمديه.') : 'الحفظ المبدئي يقبل درجات ناقصة، والاعتماد يحتاج المعايير السبعة كلها.'}</div>
     <div class="err" id="err2"></div>`;
   paintScale(); paintTeams();
   if (innerWidth < 780) $('sheet').scrollIntoView({ behavior: 'smooth' });
@@ -134,18 +150,22 @@ function paintScale() {
   $('tot').textContent = complete ? ar(weighted(draft).toFixed(1)) : '—';
 }
 function view(n) { const t = teams.find(x => x.team_no === n); $('stage').innerHTML = `<div style="width:100%;max-width:820px">${scaledPoster(t, settings)}</div>`; $('vTitle').textContent = t.title; $('viewer').classList.add('on'); fitSoon($('stage')); }
-async function saveScore() {
+async function saveScore(final) {
   $('err2').textContent = '';
-  if (!criteria.every(c => draft[c.id] !== undefined && draft[c.id] !== null && draft[c.id] !== '')) { $('err2').textContent = 'ضعي درجة لكل المعايير قبل الحفظ'; return; }
-  $('saveBtn').disabled = true;
+  const full = criteria.every(c => draft[c.id] !== undefined && draft[c.id] !== null && draft[c.id] !== '');
+  if (final && !full) { $('err2').textContent = 'ضعي درجة لكل المعايير قبل الاعتماد، أو احفظي مبدئياً'; return; }
+  if (!final && !criteria.some(c => draft[c.id] !== undefined && draft[c.id] !== null && draft[c.id] !== '')) { $('err2').textContent = 'ضعي درجة معيار واحد على الأقل'; return; }
+  $('saveBtn').disabled = $('draftBtn').disabled = true;
   try {
-    const scores = {}; criteria.forEach(c => scores[c.id] = +draft[c.id]);
-    await API.rpc('hk_score', { p_code: code, p_team_no: cur, p_scores: scores, p_note: $('note').value.trim() });
-    mine[cur] = { team_no: cur, scores, note: $('note').value.trim() };
-    toast('تم حفظ التقييم'); paintTeams();
-    const next = teams.find(t => !mine[t.team_no]); if (next) setTimeout(() => openTeam(next.team_no), 600);
+    const scores = {}; criteria.forEach(c => { if (draft[c.id] !== undefined && draft[c.id] !== null && draft[c.id] !== '') scores[c.id] = +draft[c.id]; });
+    const note = $('note').value.trim();
+    await API.rpc('hk_score', { p_code: code, p_team_no: cur, p_scores: scores, p_note: note, p_final: !!final });
+    mine[cur] = { team_no: cur, scores, note, final: !!final };
+    toast(final ? 'اعتُمد التقييم' : 'حُفظ التقييم مبدئياً'); paintTeams();
+    if (final) { const next = teams.find(t => !isFinal(mine[t.team_no])); if (next) setTimeout(() => openTeam(next.team_no), 600); }
+    else openTeam(cur);
   } catch (e) { $('err2').textContent = e.message; }
-  $('saveBtn').disabled = false;
+  if ($('saveBtn')) { $('saveBtn').disabled = !settings.judging_open; $('draftBtn').disabled = !(settings.judging_open || settings.prelim_open); }
 }
 try { const s = sessionStorage.getItem('hk_judge'); if (s) login(s); } catch (e) {}
 </script>

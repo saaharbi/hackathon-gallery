@@ -160,7 +160,8 @@ body{overflow:hidden;background:var(--paint-lo)}
         <div><label>الحالة</label>
           <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-top:6px"><input type="checkbox" id="aLock"> إغلاق إدخال المجموعات</label>
           <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-top:6px"><input type="checkbox" id="aVote"> فتح تصويت الجمهور</label>
-          <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-top:6px"><input type="checkbox" id="aJudge"> فتح التحكيم للمحكّمات</label></div>
+          <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-top:6px"><input type="checkbox" id="aJudge"> فتح التحكيم للمحكّمات (اعتماد التقييم)</label>
+          <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-top:6px"><input type="checkbox" id="aPre"> فتح التقييم المبدئي فقط (حفظ ناقص لا يدخل في النتائج)</label></div>
         <div class="full"><label>ترتيب العرض</label><div id="aOrder" class="hint" style="font-size:16px;color:var(--text)"></div>
           <div class="row" style="margin-top:8px"><button class="btn sm" onclick="shuffle()">قرعة جديدة</button><button class="btn sm ghost" onclick="adminOrder=allTeams();paintOrder()">الترتيب الافتراضي</button></div></div>
         <div class="full row"><button class="btn primary" id="aSave" onclick="adminSave()">حفظ الإعدادات</button></div>
@@ -898,7 +899,7 @@ async function adminLogin() {
 function showPanel() {
   $('adLogin').style.display = 'none'; $('adPanel').style.display = '';
   $('aTitle').value = settings.title; $('aSub').value = settings.sub || ''; $('aMin').value = settings.minutes; $('aLock').checked = !!settings.locked;
-  $('aVote').checked = !!settings.voting_open; $('aJudge').checked = !!settings.judging_open;
+  $('aVote').checked = !!settings.voting_open; $('aJudge').checked = !!settings.judging_open; $('aPre').checked = !!settings.prelim_open;
   adminOrder = [...order]; paintOrder();
   makeQR('qr', 'qrUrl', 'submit.html', 200);
   makeQR('qrJ', 'qrJUrl', 'judge.html', 200);
@@ -968,18 +969,20 @@ async function loadReport() {
   try {
     const [res, det, crit] = await Promise.all([API.rpc('hk_results', { p_code: adminCode }), API.rpc('hk_report', { p_code: adminCode }), API.get('hk_criteria?select=*&order=id')]);
     const vt = res.reduce((a, r) => a + (+r.votes || 0), 0);
-    const by = {}; (det || []).forEach(d => (by[d.team_no] = by[d.team_no] || []).push(d));
+    const by = {}; (det || []).filter(d => d.final !== false).forEach(d => (by[d.team_no] = by[d.team_no] || []).push(d));
     const sum = [...res].sort((a, b) => (b.judges > 0) - (a.judges > 0) || b.total - a.total).map((r, i) => {
       const t = teams[r.team_no] || {}, ts = (by[r.team_no] || []).map(d => +d.total);
       return { rank: r.judges > 0 ? i + 1 : '—', n: r.team_no, title: t.title || '', team: t.team || '', judges: r.judges, avg: r.judges ? (+r.total).toFixed(2) : '—',
         min: ts.length ? Math.min(...ts).toFixed(1) : '—', max: ts.length ? Math.max(...ts).toFixed(1) : '—', votes: r.votes, pct: vt ? Math.round(r.votes / vt * 100) + '%' : '0%' };
     });
-    const rows = (det || []).map(d => ({ n: d.team_no, judge: d.judge_name, sc: crit.map(c => (d.scores || {})[c.id] ?? ''), total: (+d.total).toFixed(1), note: d.note || '' }));
+    const fin = (det || []).filter(d => d.final !== false), pend = (det || []).filter(d => d.final === false);
+    const rows = (det || []).map(d => ({ n: d.team_no, judge: d.judge_name, st: d.final === false ? 'مبدئي' : 'معتمد', sc: crit.map(c => (d.scores || {})[c.id] ?? ''), total: (+d.total).toFixed(1), note: d.note || '' }));
     report = { sum, rows, crit, vt };
     $('rep').innerHTML = `<h4>الملخّص</h4><table><tr><th>الترتيب</th><th>المجموعة</th><th>المشروع</th><th>الفريق</th><th>عدد المحكّمات</th><th>المتوسط من 100</th><th>أدنى</th><th>أعلى</th><th>الأصوات</th><th>نسبة الأصوات</th></tr>
       ${sum.map((x, i) => `<tr class="${i === 0 && x.judges ? 'top' : ''}"><td class="n">${x.rank}</td><td class="n">${String(x.n).padStart(2, '0')}</td><td dir="auto">${esc(x.title)}</td><td dir="auto">${esc(x.team)}</td><td class="n">${x.judges}</td><td class="n avg">${x.avg}</td><td class="n">${x.min}</td><td class="n">${x.max}</td><td class="n">${x.votes}</td><td class="n">${x.pct}</td></tr>`).join('')}</table>
-      <h4>تفصيل درجات المحكّمات (درجة كل معيار من حدّه الأقصى)</h4><table><tr><th>المجموعة</th><th>المحكّمة</th>${crit.map(c => `<th>${esc(c.name)} (من ${c.weight})</th>`).join('')}<th>المجموع من 100</th><th>الملاحظات</th></tr>
-      ${rows.map(r => `<tr><td class="n">${String(r.n).padStart(2, '0')}</td><td style="white-space:nowrap">${esc(r.judge)}</td>${r.sc.map(v => `<td class="n">${v}</td>`).join('')}<td class="n avg">${r.total}</td><td class="note">${esc(r.note)}</td></tr>`).join('') || `<tr><td colspan="${crit.length + 4}">لم تُسجَّل تقييمات بعد</td></tr>`}</table>
+      <h4>تفصيل درجات المحكّمات (درجة كل معيار من حدّه الأقصى)</h4><table><tr><th>المجموعة</th><th>المحكّمة</th><th>الحالة</th>${crit.map(c => `<th>${esc(c.name)} (من ${c.weight})</th>`).join('')}<th>المجموع من 100</th><th>الملاحظات</th></tr>
+      ${rows.map(r => `<tr><td class="n">${String(r.n).padStart(2, '0')}</td><td style="white-space:nowrap">${esc(r.judge)}</td><td style="white-space:nowrap${r.st === 'مبدئي' ? ';color:#ffd2b0' : ''}">${r.st}</td>${r.sc.map(v => `<td class="n">${v}</td>`).join('')}<td class="n avg">${r.total}</td><td class="note">${esc(r.note)}</td></tr>`).join('') || `<tr><td colspan="${crit.length + 5}">لم تُسجَّل تقييمات بعد</td></tr>`}</table>
+      ${pend.length ? `<div class="hint" style="color:#ffd2b0">${pend.length} تقييم مبدئي لم يُعتمد بعد، ولا يدخل في المتوسط.</div>` : ''}
       <div class="hint">مجموع أصوات الحضور: ${vt}</div>`;
   } catch (e) { $('rep').textContent = e.message; }
 }
@@ -988,8 +991,8 @@ function reportRows() {
   const { sum, rows, crit } = report;
   return [['الملخّص'], ['الترتيب', 'المجموعة', 'المشروع', 'الفريق', 'عدد المحكّمات', 'المتوسط من 100', 'أدنى', 'أعلى', 'الأصوات', 'نسبة الأصوات'],
     ...sum.map(x => [x.rank, x.n, x.title, x.team, x.judges, x.avg, x.min, x.max, x.votes, x.pct]), [],
-    ['تفصيل درجات المحكّمات'], ['المجموعة', 'المحكّمة', ...crit.map(c => c.name + ' (من ' + c.weight + ')'), 'المجموع من 100', 'الملاحظات'],
-    ...rows.map(r => [r.n, r.judge, ...r.sc, r.total, r.note])];
+    ['تفصيل درجات المحكّمات'], ['المجموعة', 'المحكّمة', 'الحالة', ...crit.map(c => c.name + ' (من ' + c.weight + ')'), 'المجموع من 100', 'الملاحظات'],
+    ...rows.map(r => [r.n, r.judge, r.st, ...r.sc, r.total, r.note])];
 }
 async function copyReport() {
   if (!report) await loadReport();
@@ -1018,7 +1021,7 @@ async function adminSave() {
     await API.rpc('hk_admin', { p_code: adminCode, p_data: {
       title: $('aTitle').value.trim() || settings.title, sub: $('aSub').value.trim(),
       minutes: Math.max(1, +$('aMin').value || 5), locked: $('aLock').checked,
-      voting_open: $('aVote').checked, judging_open: $('aJudge').checked, team_order: adminOrder } });
+      voting_open: $('aVote').checked, judging_open: $('aJudge').checked, prelim_open: $('aPre').checked, team_order: adminOrder } });
     toast('تم حفظ الإعدادات'); await refresh();
   } catch (e) {
     toast(e.message, true);
