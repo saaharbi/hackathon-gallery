@@ -257,9 +257,9 @@ body{overflow:hidden;background:var(--paint-lo)}
   </div>
   <div class="cer-stage" id="cerStage">
     <img class="cer-logo" src="assets/logo-white.png" alt="جامعة طيبة">
-    <div class="cer-k" id="cerK">هاكاثون النمذجة الرياضية</div>
-    <h1 class="cer-t" id="cerT">حفل الافتتاح</h1>
-    <p class="cer-s" id="cerS">اختاري الفقرة من الأعلى</p>
+    <div class="cer-k" id="cerK">حيثُ يلتقي العقلُ بالجمال، ويصيرُ الرمزُ جسراً بين الحلمِ والمآل</div>
+    <h1 class="cer-t" id="cerT">أهلاً بكم</h1>
+    <p class="cer-s" id="cerS">في هاكاثون النمذجة الرياضية</p>
     <div class="cer-yt" id="cerYt" hidden></div>
     <div class="cer-bar"><i id="cerBar"></i></div>
     <div class="cer-hint" id="cerHint"></div>
@@ -426,7 +426,11 @@ function computeOrder() {
 async function refresh(first) {
   try {
     const [s] = await API.get('hk_settings?id=eq.1&select=*');
-    if (s) settings = s;
+    if (s) {
+      const oldMin = +settings.minutes || 5; settings = s;
+      /* عند تغيير مدة العرض من الإدارة يتحدّث المؤقت فوراً ما دام العرض لم يبدأ */
+      if ((+s.minutes || 5) !== oldMin && !timerRun && timerLeft === oldMin * 60) resetTimer();
+    }
     const meta = await API.get('hk_posters?select=team_no,updated_at&order=team_no');
     const changed = meta.filter(m => !teams[m.team_no] || teams[m.team_no].updated_at !== m.updated_at).map(m => m.team_no);
     if (changed.length) (await API.get(`hk_posters?team_no=in.(${changed.join(',')})&select=*`)).forEach(r => teams[r.team_no] = r);
@@ -826,7 +830,12 @@ function playYt(c) {
   $('cerHint').textContent = 'إن لم يبدأ التشغيل تلقائياً فاضغطي زر التشغيل داخل المقطع. وعند انقطاع الإنترنت استخدمي «السلام الملكي (ملف)».';
 }
 let cerFade = null;
-function openCeremony() { $('ceremony').classList.add('on'); }
+const CER_WELCOME = { k: 'حيثُ يلتقي العقلُ بالجمال، ويصيرُ الرمزُ جسراً بين الحلمِ والمآل', t: 'أهلاً بكم', s: 'في هاكاثون النمذجة الرياضية' };
+function openCeremony() {
+  const playing = cerYtOn || !$('cerAudio').paused;
+  if (!playing) { setCerText(CER_WELCOME); $('cerHint').textContent = ''; $('cerBar').style.width = '0'; }
+  $('ceremony').classList.add('on');
+}
 function setCerText(c) {
   const st = $('cerStage'); st.classList.add('swap');
   setTimeout(() => { $('cerK').textContent = c.k; $('cerT').textContent = c.t; $('cerS').textContent = c.s; st.classList.remove('swap'); }, 450);
