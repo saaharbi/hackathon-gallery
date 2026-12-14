@@ -546,7 +546,7 @@ const overlayOpen = () => ['winners', 'slides', 'ceremony', 'votes', 'admin'].so
 function toggleAuto(force) {
   const on = force === undefined ? !autoRun : force;
   clearInterval(autoRun); autoRun = null;
-  if (on) autoRun = setInterval(() => { if (!overlayOpen() && !timerRun && order.length > 1) go(1); }, AUTO_MS);
+  if (on) { if (timerRun) resetTimer(); autoRun = setInterval(() => { if (!overlayOpen() && order.length > 1) go(1); }, AUTO_MS); }
   const b = $('autoBtn'); if (b) { b.classList.toggle('on', !!autoRun); b.textContent = autoRun ? 'إيقاف التنقّل' : 'تنقّل تلقائي'; }
   try { localStorage.setItem('hk_auto', autoRun ? '1' : ''); } catch (e) {}
 }
