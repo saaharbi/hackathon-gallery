@@ -1,7 +1,7 @@
 // دوال مشتركة بين صفحة العرض وصفحة الإدخال
 const $ = id => document.getElementById(id);
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const COLORS = ['#84F3C2', '#3DD9C1', '#5B8CFF', '#2BB3F0', '#00A88F', '#9AB8FF', '#5FE3A1', '#7FD3F7'];
+const COLORS = ['#7c5cff', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#14b8a6', '#6366f1'];
 
 const API = {
   async get(path) {
@@ -21,30 +21,21 @@ const API = {
   }
 };
 
-const isAr = s => /[\u0600-\u06FF]/.test(s || '');
-const dirOf = s => isAr(s) ? 'rtl' : 'ltr';
 function hasContent(t) { return !!(t && (t.image || (t.title && t.title.trim()))); }
-// البوستر الرقمي: نسخة من قالب A1 الرسمي (Mathematical Modeling Hackathon)
+
 function posterHTML(t, settings) {
-  if (t.image) return `<div class="poster img"><img src="${t.image}" alt="${esc(t.title)}"></div>`;
-  const head = title => `<div class="tp-head"><img class="tp-logo" src="assets/logo-white.png" alt="Taibah University"><div class="tp-brand">MATHEMATICAL MODELING HACKATHON</div>${title}</div>`;
-  if (!hasContent(t)) return `<div class="poster empty">${head(`<h2>Group ${String(t.team_no).padStart(2, '0')}</h2>`)}<div class="tp-wait"><b>${String(t.team_no).padStart(2, '0')}</b>بانتظار إدخال المجموعة</div></div>`;
-  const P = v => `<p dir="${dirOf(v)}">${esc(v)}</p>`;
-  const sec = (h, v) => v ? `<section class="sec"><h4>${h}</h4>${P(v)}</section>` : '';
-  const model = t.model || t.solution, concl = t.conclusion || t.impact;
-  const fig = t.figure ? `<div class="tp-fig"><img src="${t.figure}" alt="Figure"></div>` : '';
-  const team = [t.team && `<span><b>Team:</b> <bdi>${esc(t.team)}</bdi></span>`, t.members && `<span><b>Members:</b> <bdi>${esc(t.members)}</bdi></span>`, t.supervisor && `<span><b>Supervisor:</b> <bdi>${esc(t.supervisor)}</bdi></span>`].filter(Boolean).join('');
-  return `<div class="poster">
-    ${head(`<h2 dir="${dirOf(t.title)}">${esc(t.title)}</h2>`)}
-    <div class="tp-team">${team}</div>
-    ${t.takeaway ? `<div class="tp-key"><div class="lbl">KEY FINDING</div>${P(t.takeaway)}</div>` : ''}
-    <div class="tp-grid">
-      <div class="col">${sec('Problem and Objective', t.problem)}${sec('Mathematical Model', model)}${sec('Conclusion and Limitations', concl)}</div>
-      <div class="col">${sec('Data and Assumptions', t.data)}${sec('Results and Validation', t.results)}${fig}</div>
-    </div>
-    ${t.refs ? `<div class="tp-refs"><h4>References</h4>${P(t.refs)}</div>` : ''}
-    <div class="tp-foot">College of Science in Yanbu<span>/</span>Department of Mathematics and Statistics</div>
-  </div>`;
+  const ev = settings ? settings.title : '';
+  const sub = settings ? settings.sub : '';
+  if (t.image) return `<div class="poster img" style="--c:${esc(t.color)}"><img src="${t.image}" alt="${esc(t.title)}"></div>`;
+  if (!hasContent(t)) return `<div class="poster empty" style="--c:${esc(t.color)}"><b>${t.team_no}</b>بانتظار إدخال المجموعة</div>`;
+  const sec = (h, v) => v ? `<div class="sec"><h4>${h}</h4><p>${esc(v)}</p></div>` : '';
+  const chips = t.tech ? `<div class="sec"><h4>الأدوات والتقنيات</h4><div class="chips">${t.tech.split(/[،,]/).map(x => x.trim()).filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div></div>` : '';
+  return `<div class="poster" style="--c:${esc(t.color)}">
+    <div class="p-head"><div class="ev">${esc(ev)}، المجموعة ${t.team_no}</div>
+      <h2>${esc(t.title || 'عنوان المشروع')}</h2>
+      <div class="team">${esc(t.team)}${t.members ? '<br>' + esc(t.members) : ''}</div></div>
+    <div class="p-body">${sec('المشكلة', t.problem)}${sec('الحل المقترح', t.solution)}${chips}${sec('الأثر المتوقع', t.impact)}</div>
+    <div class="p-foot"><span>${t.supervisor ? 'إشراف: ' + esc(t.supervisor) : ''}</span><span>${esc(sub)}</span></div></div>`;
 }
 
 // بوستر مصغّر ليناسب عرض الحاوية (fixed = بارتفاع الصفحة A الثابت)
@@ -52,6 +43,8 @@ function scaledPoster(t, settings, fixed) { return `<div class="pfit${fixed ? ' 
 function fitAll(root) {
   (root || document).querySelectorAll('.pfit').forEach(el => {
     const p = el.firstElementChild; if (!p) return;
+    /* إطارات القاعة يحدد مقاسها المتغير --s، فلا تُثبَّت لها أبعاد هنا (كانت تكبر وتتداخل بعد تغيير حجم النافذة) */
+    if (el.closest('.frame')) { el.style.height = ''; p.style.transform = ''; return; }
     const s = Math.min(1.25, el.clientWidth / 800);
     p.style.transform = `scale(${s})`;
     el.style.height = ((el.classList.contains('fixed') ? 1131 : p.offsetHeight) * s) + 'px';
