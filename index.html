@@ -49,7 +49,7 @@ body{overflow:hidden;background:var(--paint-lo)}
   transition:transform .9s cubic-bezier(.22,.8,.24,1),filter .9s,opacity .6s;background:#0c0c0c;padding:var(--fb,7px);
   box-shadow:0 0 0 1px #000,0 22px 34px -14px rgba(0,0,0,.6),0 60px 80px -40px rgba(0,0,0,.6)}
 .frame .mat{background:#fbfaf6;padding:var(--mat,22px);box-shadow:inset 0 3px 8px rgba(0,0,0,.14)}
-.frame .pfit{width:calc(800px * var(--s));height:calc(1131px * var(--s))}
+.frame .pfit{width:calc(1131px * var(--s));height:calc(800px * var(--s))}
 .frame .pfit>.poster{transform:scale(var(--s))}
 .frame::before{content:"";position:absolute;left:50%;top:-30%;width:200%;height:150%;transform:translateX(-50%);z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse 44% 40% at 50% 28%,rgba(225,238,255,.20),rgba(225,238,255,.06) 55%,transparent 72%);transition:opacity .9s}
@@ -103,6 +103,7 @@ body{overflow:hidden;background:var(--paint-lo)}
   .floor{padding:0 14px;height:70px;gap:10px}.floor .status,.floor .read,.floor .rs{display:none}.walk .count{min-width:56px;font-size:18px}
   .walk{gap:14px}.clock .timer{font-size:22px;min-width:70px}
 }
+#autoBtn.on{color:#84F3C2}
 </style>
 </head>
 <body>
@@ -125,6 +126,7 @@ body{overflow:hidden;background:var(--paint-lo)}
       <button onclick="go(-1)">السابق</button>
       <div class="count" id="count"></div>
       <button onclick="go(1)">التالي</button>
+      <button id="autoBtn" class="auto" onclick="toggleAuto()" title="تنقّل الملصقات تلقائياً كل ٥ ثوانٍ (المفتاح A)">تنقّل تلقائي</button>
     </div>
     <div class="clock">
       <div class="timer tmr" id="timer">05:00</div>
@@ -472,13 +474,13 @@ function layout() {
   const portrait = !mobile && H > W * 1.15;   /* شاشة عرض طولية */
   const textH = mobile ? 84 : portrait ? 130 : 92;
   let top = mobile ? 30 : 44;
-  let s = (H - top - textH - 20 - pad) / 1131;
-  const maxW = mobile ? W * .7 : portrait ? W * .74 : Math.min(W * .36, 560);
-  if (800 * s + pad > maxW) s = (maxW - pad) / 800;
+  let s = (H - top - textH - 20 - pad) / 800;
+  const maxW = mobile ? W * .9 : portrait ? W * .9 : Math.min(W * .7, 1320);
+  if (1131 * s + pad > maxW) s = (maxW - pad) / 1131;
   s = Math.max(s, .12);
-  if (portrait) top = Math.max(44, Math.round((H - (1131 * s + pad) - textH) * .42));
+  if (portrait) top = Math.max(44, Math.round((H - (800 * s + pad) - textH) * .42));
   document.body.classList.toggle('portrait', portrait);
-  geo = { s, fw: 800 * s + pad, fh: 1131 * s + pad, top, step: (800 * s + pad) * (mobile ? .95 : portrait ? .98 : 1.02) };
+  geo = { s, fw: 1131 * s + pad, fh: 800 * s + pad, top, step: (1131 * s + pad) * (mobile ? .95 : portrait ? .98 : 1.02) };
   const h = $('hall').style;
   h.setProperty('--s', s); h.setProperty('--fb', fb + 'px'); h.setProperty('--mat', mat + 'px'); h.setProperty('--top', top + 'px');
   h.setProperty('--lamp', Math.round(top * .55) + 'px'); h.setProperty('--wtW', Math.max(geo.fw, Math.min(440, W * .86)) + 'px');
@@ -536,6 +538,18 @@ function paintText() {
 function frameClick(i) { if (i === cur) openFull(); else goTo(i); }
 function goTo(i) { if (!order.length) return; cur = (i + order.length) % order.length; resetTimer(); place(); if ($('viewer').classList.contains('on')) paintFull(); }
 function go(d) { goTo(cur + d); }
+
+/* ===== التنقّل التلقائي بين الملصقات كل ٥ ثوانٍ ===== */
+const AUTO_MS = 5000;
+let autoRun = null;
+const overlayOpen = () => ['winners', 'slides', 'ceremony', 'votes', 'admin'].some(id => $(id) && $(id).classList.contains('on'));
+function toggleAuto(force) {
+  const on = force === undefined ? !autoRun : force;
+  clearInterval(autoRun); autoRun = null;
+  if (on) autoRun = setInterval(() => { if (!overlayOpen() && !timerRun && order.length > 1) go(1); }, AUTO_MS);
+  const b = $('autoBtn'); if (b) { b.classList.toggle('on', !!autoRun); b.textContent = autoRun ? 'إيقاف التنقّل' : 'تنقّل تلقائي'; }
+  try { localStorage.setItem('hk_auto', autoRun ? '1' : ''); } catch (e) {}
+}
 
 function openFull() { if (!order.length) return; $('viewer').classList.add('on'); zIdx = 0; paintFull(); }
 function closeFull() { $('viewer').classList.remove('on'); }
@@ -618,6 +632,7 @@ function setTBtn(t) { $('tBtn').textContent = t; if ($('slT')) $('slT').textCont
 function stopTimer() { clearInterval(timerRun); timerRun = null; setTBtn(timerLeft < (+settings.minutes || 5) * 60 ? 'متابعة' : 'ابدئي العرض'); }
 function toggleTimer() {
   if (timerRun) { stopTimer(); setTBtn('متابعة'); return; }
+  if (autoRun) toggleAuto(false); /* بدء عرض المجموعة يوقف التنقّل التلقائي */
   setTBtn('إيقاف مؤقت');
   timerRun = setInterval(() => { timerLeft--; paintTimer(); if (timerLeft === 60) SFX.chime(); if (timerLeft === 0) SFX.gong(); }, 1000);
 }
@@ -985,6 +1000,7 @@ document.addEventListener('keydown', e => {
   }
   if ($('votes').classList.contains('on')) { if (e.key === 'Escape') closeVotes(); return; }
   if ($('admin').classList.contains('on')) { if (e.key === 'Escape') $('admin').classList.remove('on'); return; }
+  if (e.key === 'a' || e.key === 'A' || e.key === 'ش') { toggleAuto(); return; }
   if (e.key === 'ArrowLeft') go(1); else if (e.key === 'ArrowRight') go(-1);
   else if (e.key === ' ') { e.preventDefault(); toggleTimer(); }
   else if (e.key === 'Escape') closeFull();
@@ -1156,6 +1172,8 @@ async function adminSave() {
 
 refresh(true);
 setInterval(refresh, 8000);
+/* يبدأ التنقّل التلقائي إذا فُتح الرابط بـ ?auto=1 أو كان مفعّلاً في آخر مرة */
+try { if (new URLSearchParams(location.search).get('auto') === '1' || localStorage.getItem('hk_auto') === '1') toggleAuto(true); } catch (e) {}
 </script>
 </body>
 </html>

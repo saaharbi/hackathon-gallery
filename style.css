@@ -75,8 +75,8 @@ input[type=file]::file-selector-button{font-family:inherit;background:transparen
 .gframe .gmat{background:#fbfaf6;padding:16px}
 .gframe::after{content:"";position:absolute;left:50%;top:-18px;transform:translateX(-50%);width:30%;height:5px;border-radius:3px;background:linear-gradient(#d9fff0,#4fd6a0);box-shadow:0 5px 12px rgba(132,243,194,.5)}
 
-/* ===== البوستر الرقمي — نسخة من قالب A1 الرسمي (800×1131) ===== */
-.poster{background:#fff;color:var(--navy);font-family:var(--body);display:flex;flex-direction:column;width:800px;min-height:1131px;direction:ltr;text-align:left}
+/* ===== البوستر الرقمي — نسخة من قالب A1 الرسمي، عرضي (1131×800) ===== */
+.poster{background:#fff;color:var(--navy);font-family:var(--body);display:flex;flex-direction:column;width:1131px;min-height:800px;direction:ltr;text-align:left}
 .tp-head{position:relative;height:254px;padding:24px 32px 0;color:#fff;
   background:#010834 url("assets/contour.jpg") right center/auto 100% no-repeat}
 .tp-logo{height:38px;width:auto;display:block}
@@ -108,7 +108,7 @@ input[type=file]::file-selector-button{font-family:inherit;background:transparen
 /* حاوية تُصغّر البوستر لتناسب أي عرض */
 .pfit{position:relative;overflow:hidden;width:100%}
 .pfit>.poster{position:absolute;top:0;right:0;transform-origin:top right}
-.pfit.fixed>.poster{height:1131px;overflow:hidden}
+.pfit.fixed>.poster{height:800px;overflow:hidden}
 .pfit.fixed>.poster.img img{height:100%;object-fit:contain}
 
 /* ===== النوافذ ===== */

@@ -45,9 +45,9 @@ function fitAll(root) {
     const p = el.firstElementChild; if (!p) return;
     /* إطارات القاعة يحدد مقاسها المتغير --s، فلا تُثبَّت لها أبعاد هنا (كانت تكبر وتتداخل بعد تغيير حجم النافذة) */
     if (el.closest('.frame')) { el.style.height = ''; p.style.transform = ''; return; }
-    const s = Math.min(1.25, el.clientWidth / 800);
+    const s = Math.min(1.25, el.clientWidth / 1131);
     p.style.transform = `scale(${s})`;
-    el.style.height = ((el.classList.contains('fixed') ? 1131 : p.offsetHeight) * s) + 'px';
+    el.style.height = ((el.classList.contains('fixed') ? 800 : p.offsetHeight) * s) + 'px';
   });
 }
 function fitSoon(root) { requestAnimationFrame(() => fitAll(root)); setTimeout(() => fitAll(root), 400); }
