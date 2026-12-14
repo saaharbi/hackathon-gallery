@@ -108,7 +108,7 @@ input[type=file]::file-selector-button{font-family:inherit;background:transparen
 /* حاوية تُصغّر البوستر لتناسب أي عرض */
 .pfit{position:relative;overflow:hidden;width:100%}
 .pfit>.poster{position:absolute;top:0;right:0;transform-origin:top right}
-.pfit.fixed>.poster{height:800px;overflow:hidden}
+.pfit.fixed>.poster{height:var(--ph,800px);overflow:hidden}
 .pfit.fixed>.poster.img img{height:100%;object-fit:contain}
 
 /* ===== النوافذ ===== */

@@ -38,6 +38,43 @@ function posterHTML(t, settings) {
     <div class="p-foot"><span>${t.supervisor ? 'إشراف: ' + esc(t.supervisor) : ''}</span><span>${esc(sub)}</span></div></div>`;
 }
 
+// ارتفاع إطار الملصق (العرض ثابت 1131)، ويتكيّف مع نسبة الملصقات المرفوعة بعد قصّ هوامشها البيضاء
+let PH = 800;
+function setPosterRatio(r) {
+  PH = Math.round(1131 / Math.min(2.4, Math.max(1.1, r || 1131 / 800)));
+  document.documentElement.style.setProperty('--ph', PH + 'px');
+}
+/* يقصّ الهوامش البيضاء حول صورة الملصق، ويعيد الصورة المقصوصة ونسبة عرضها إلى ارتفاعها */
+const TRIM = {};
+function trimImage(src) {
+  if (!src) return Promise.resolve(null);
+  if (TRIM[src]) return TRIM[src];
+  return TRIM[src] = new Promise(res => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, 500 / W), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data, ink = (i) => d[i] < 238 || d[i + 1] < 238 || d[i + 2] < 238;
+        const rowInk = y => { let n = 0; for (let i = 0; i < w; i++) if (ink((y * w + i) * 4)) n++; return n > w * .004; };
+        const colInk = xx => { let n = 0; for (let j = 0; j < h; j++) if (ink((j * w + xx) * 4)) n++; return n > h * .004; };
+        let t = 0, b = h - 1, l = 0, r = w - 1;
+        while (t < b && !rowInk(t)) t++; while (b > t && !rowInk(b)) b--;
+        while (l < r && !colInk(l)) l++; while (r > l && !colInk(r)) r--;
+        const m = 2; t = Math.max(0, t - m); l = Math.max(0, l - m); b = Math.min(h - 1, b + m); r = Math.min(w - 1, r + m);
+        const cw = (r - l + 1) / k, ch = (b - t + 1) / k;
+        if (cw < W * .5 || ch < H * .3 || (cw > W * .97 && ch > H * .97)) return res({ src, ratio: W / H });
+        const o = document.createElement('canvas'); o.width = Math.round(cw); o.height = Math.round(ch);
+        o.getContext('2d').drawImage(im, l / k, t / k, cw, ch, 0, 0, o.width, o.height);
+        res({ src: o.toDataURL('image/jpeg', .9), ratio: cw / ch });
+      } catch (e) { res({ src, ratio: im.naturalWidth / im.naturalHeight }); }
+    };
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+}
+
 // بوستر مصغّر ليناسب عرض الحاوية (fixed = بارتفاع الصفحة A الثابت)
 function scaledPoster(t, settings, fixed) { return `<div class="pfit${fixed ? ' fixed' : ''}">${posterHTML(t, settings)}</div>`; }
 function fitAll(root) {
@@ -47,7 +84,7 @@ function fitAll(root) {
     if (el.closest('.frame')) { el.style.height = ''; p.style.transform = ''; return; }
     const s = Math.min(1.25, el.clientWidth / 1131);
     p.style.transform = `scale(${s})`;
-    el.style.height = ((el.classList.contains('fixed') ? 800 : p.offsetHeight) * s) + 'px';
+    el.style.height = ((el.classList.contains('fixed') ? PH : p.offsetHeight) * s) + 'px';
   });
 }
 function fitSoon(root) { requestAnimationFrame(() => fitAll(root)); setTimeout(() => fitAll(root), 400); }

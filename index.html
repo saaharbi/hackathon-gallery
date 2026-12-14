@@ -49,7 +49,7 @@ body{overflow:hidden;background:var(--paint-lo)}
   transition:transform .9s cubic-bezier(.22,.8,.24,1),filter .9s,opacity .6s;background:#0c0c0c;padding:var(--fb,7px);
   box-shadow:0 0 0 1px #000,0 22px 34px -14px rgba(0,0,0,.6),0 60px 80px -40px rgba(0,0,0,.6)}
 .frame .mat{background:#fbfaf6;padding:var(--mat,22px);box-shadow:inset 0 3px 8px rgba(0,0,0,.14)}
-.frame .pfit{width:calc(1131px * var(--s));height:calc(800px * var(--s))}
+.frame .pfit{width:calc(1131px * var(--s));height:calc(var(--ph,800px) * var(--s))}
 .frame .pfit>.poster{transform:scale(var(--s))}
 .frame::before{content:"";position:absolute;left:50%;top:-30%;width:200%;height:150%;transform:translateX(-50%);z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse 44% 40% at 50% 28%,rgba(225,238,255,.20),rgba(225,238,255,.06) 55%,transparent 72%);transition:opacity .9s}
@@ -445,7 +445,14 @@ async function refresh(first) {
     }
     const meta = await API.get('hk_posters?select=team_no,updated_at&order=team_no');
     const changed = meta.filter(m => !teams[m.team_no] || teams[m.team_no].updated_at !== m.updated_at).map(m => m.team_no);
-    if (changed.length) (await API.get(`hk_posters?team_no=in.(${changed.join(',')})&select=*`)).forEach(r => teams[r.team_no] = r);
+    if (changed.length) {
+      const rows = await API.get(`hk_posters?team_no=in.(${changed.join(',')})&select=*`);
+      /* قصّ الهوامش البيضاء حول صور الملصقات حتى يكبر محتواها داخل الإطار */
+      await Promise.all(rows.map(async r => { if (r.image) { const t = await trimImage(r.image); if (t) { r.image = t.src; r._ratio = t.ratio; } } }));
+      rows.forEach(r => teams[r.team_no] = r);
+      const rs = Object.values(teams).map(t => t._ratio).filter(Boolean).sort((a, b) => a - b);
+      if (rs.length) setPosterRatio(rs[Math.floor(rs.length / 2)]);
+    }
     Object.keys(teams).forEach(k => { if (!meta.find(m => m.team_no == k)) delete teams[k]; });
     const before = order.join(',');
     computeOrder();
@@ -470,17 +477,17 @@ function buildWall() {
 function layout() {
   const wall = $('wall'); if (!wall || !order.length) return;
   const W = wall.clientWidth, H = wall.clientHeight, mobile = W < 700;
-  const fb = mobile ? 5 : 7, mat = mobile ? 12 : 22, pad = 2 * (fb + mat);
+  const fb = mobile ? 4 : 6, mat = mobile ? 6 : 12, pad = 2 * (fb + mat);
   const portrait = !mobile && H > W * 1.15;   /* شاشة عرض طولية */
   const textH = mobile ? 84 : portrait ? 130 : 92;
   let top = mobile ? 30 : 44;
-  let s = (H - top - textH - 20 - pad) / 800;
-  const maxW = mobile ? W * .9 : portrait ? W * .9 : Math.min(W * .7, 1320);
+  let s = (H - top - textH - 20 - pad) / PH;
+  const maxW = mobile ? W * .92 : portrait ? W * .92 : W * .84;
   if (1131 * s + pad > maxW) s = (maxW - pad) / 1131;
   s = Math.max(s, .12);
-  if (portrait) top = Math.max(44, Math.round((H - (800 * s + pad) - textH) * .42));
+  if (!mobile) top = Math.max(44, Math.round((H - (PH * s + pad) - textH) * .42));
   document.body.classList.toggle('portrait', portrait);
-  geo = { s, fw: 1131 * s + pad, fh: 800 * s + pad, top, step: (1131 * s + pad) * (mobile ? .95 : portrait ? .98 : 1.02) };
+  geo = { s, fw: 1131 * s + pad, fh: PH * s + pad, top, step: (1131 * s + pad) * (mobile ? .95 : portrait ? .98 : 1.02) };
   const h = $('hall').style;
   h.setProperty('--s', s); h.setProperty('--fb', fb + 'px'); h.setProperty('--mat', mat + 'px'); h.setProperty('--top', top + 'px');
   h.setProperty('--lamp', Math.round(top * .55) + 'px'); h.setProperty('--wtW', Math.max(geo.fw, Math.min(440, W * .86)) + 'px');
