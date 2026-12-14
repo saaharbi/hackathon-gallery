@@ -67,6 +67,8 @@ body{overflow:hidden;background:var(--paint-lo)}
 .walltext.fade{opacity:0}
 .walltext .k{font-size:13px;color:var(--brass);font-weight:500}
 .walltext h2{margin:2px 0 4px;font-family:var(--display);font-weight:500;font-size:clamp(18px,1.6vw,23px);line-height:1.45}
+.walltext h2.long{font-size:clamp(15px,1.25vw,19px);line-height:1.4}
+.walltext h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .walltext .m{font-size:13.5px;color:var(--mist);font-weight:300}
 
 /* شريط الأرضية */
@@ -224,7 +226,7 @@ body{overflow:hidden;background:var(--paint-lo)}
 <!-- تصويت الجمهور -->
 <div class="overlay show-room" id="votes">
   <div class="room-top">
-    <div><div class="inst">تصويت الجمهور مباشرة</div><h2 class="room-h">أيّ مشروع ألهمك اليوم؟</h2></div>
+    <div><div class="inst">جائزة الملصق العلمي الملهِم للجمهور</div><h2 class="room-h">أيّ ملصق علمي ألهمك اليوم؟</h2></div>
     <nav class="nav-txt">
       <button id="vSound" onclick="toggleSound()">كتم الصوت</button>
       <button class="quiet" onclick="toggleFS()">ملء الشاشة</button>
@@ -519,7 +521,7 @@ function paintText() {
   const wt = $('placard'), n = order[cur], t = teams[n]; if (!t) return;
   wt.classList.add('fade');
   setTimeout(() => {
-    wt.innerHTML = `<div class="k">المجموعة ${ar(n, 2)}، <bdi>${esc(t.team)}</bdi></div><h2 dir="auto">${esc(t.title || 'بانتظار عنوان المشروع')}</h2>${t.members ? `<div class="m" dir="auto">${esc(t.members)}</div>` : ''}`;
+    wt.innerHTML = `<div class="k">المجموعة ${ar(n, 2)}، <bdi>${esc(t.team)}</bdi></div><h2 dir="auto" class="${(t.title || '').length > 55 ? 'long' : ''}">${esc(t.title || 'بانتظار عنوان المشروع')}</h2>${t.members ? `<div class="m" dir="auto">${esc(t.members)}</div>` : ''}`;
     wt.classList.remove('fade');
   }, 200);
 }
@@ -709,7 +711,7 @@ async function openWinners() {
   if (!adminCode) { pendingWinners = true; openAdmin(); toast('أدخلي رمز المشرفة لعرض النتائج'); return; }
   try { results = await API.rpc('hk_results', { p_code: adminCode }); } catch (e) { toast(e.message, true); return; }
   SFX.unlock();
-  // جائزتان فقط: جائزة الإلهام العلمي (أعلى أصوات الحضور) ثم المركز الأول (أعلى متوسط لجنة التحكيم)
+  // جائزتان فقط: جائزة الملصق العلمي الملهِم للجمهور (أعلى أصوات الحضور) ثم المركز الأول (أعلى متوسط لجنة التحكيم)
   const first = results.filter(r => r.judges > 0).sort((a, b) => b.total - a.total)[0] || null;
   const audTop = [...results].sort((a, b) => b.votes - a.votes || b.total - a.total)[0];
   const aud = audTop && audTop.votes > 0 ? audTop : null;
@@ -731,19 +733,19 @@ function paintStep(withSound) {
   const s = steps[step], st = $('wStage'); stopConfetti();
   st.style.setProperty('--spot', s.k === 'intro' || s.k === 'all' ? .5 : 0);
   if (s.k === 'intro') {
-    st.innerHTML = `<div class="reveal in"><div class="ghost">${ar(new Date().getFullYear())}</div><div class="rank">${esc(settings.sub || '')}</div><h1>${esc(settings.title)}</h1><div class="tm">لحظة إعلان الأعمال الفائزة</div><div class="hint">اضغطي على المسرح للانتقال</div></div>`;
+    st.innerHTML = `<div class="reveal in"><div class="ghost">${ar(new Date().getFullYear())}</div><div class="rank">${esc(settings.sub || '')}</div><h1>${esc(settings.title)}</h1><div class="tm">لحظة إعلان الأعمال الفائزة</div></div>`;
     return;
   }
   if (s.k === 'all') {
     const row = (lbl, src, r) => { if (!r) return ''; const t = teams[r.team_no]; return `<li><b>${lbl}<small>${src}</small></b><div dir="auto">${esc(t.title || t.team)} <span>${esc(t.team)}</span></div></li>`; };
     st.innerHTML = `<div class="reveal in" style="cursor:default"><div class="rank">تهانينا للفائزين</div><h1 style="font-size:clamp(28px,3.4vw,46px)">${esc(settings.title)}</h1>
-      <ol class="board win2">${row('المركز الأول', 'بتقييم لجنة التحكيم', s.first)}${row('جائزة الإلهام العلمي', 'بتصويت الحضور', s.aud)}${!s.first && !s.aud ? '<li>لم تُسجَّل تقييمات أو أصوات بعد</li>' : ''}</ol></div>`;
+      <ol class="board win2">${row('المركز الأول، تميّز الإلهام العلمي', 'بمتوسط تقييم لجنة التحكيم', s.first)}${row('جائزة الملصق العلمي الملهِم للجمهور', 'اختاره الحضور بأصواتهم', s.aud)}${!s.first && !s.aud ? '<li>لم تُسجَّل تقييمات أو أصوات بعد</li>' : ''}</ol></div>`;
     if (withSound) { SFX.fanfare(true); SFX.applause(6, 1); startConfetti(180); }
     return;
   }
   const t = teams[s.r.team_no], isAud = s.k === 'aud';
-  const label = isAud ? 'جائزة الإلهام العلمي' : PLACE[s.p];
-  const src = isAud ? 'بتصويت الحضور' : 'بتقييم لجنة التحكيم';
+  const label = isAud ? 'جائزة الملصق العلمي الملهِم للجمهور' : PLACE[s.p];
+  const src = isAud ? 'اختاره الحضور بأصواتهم' : 'درع تميّز الإلهام العلمي، بمتوسط تقييم لجنة التحكيم';
   const pct = voteTotal ? Math.round(s.r.votes / voteTotal * 100) : 0;
   const reveal = () => {
     st.style.setProperty('--spot', 1);
@@ -757,7 +759,7 @@ function paintStep(withSound) {
   };
   if (!withSound) { reveal(); return; }
   busy = true;
-  st.innerHTML = `<div class="suspense">${isAud ? 'وجائزة الإلهام العلمي تذهب إلى' : 'والمركز الأول يذهب إلى'}</div>`;
+  st.innerHTML = `<div class="suspense">${isAud ? 'وجائزة الملصق العلمي الملهِم للجمهور تذهب إلى' : 'والمركز الأول، درع تميّز الإلهام العلمي، يذهب إلى'}</div>`;
   SFX.drumroll(2.2);
   setTimeout(() => { busy = false; if ($('winners').classList.contains('on')) reveal(); }, 2250);
 }
