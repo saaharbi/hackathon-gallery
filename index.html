@@ -87,6 +87,13 @@ body{overflow:hidden;background:var(--paint-lo)}
 
 #viewer .stage{background:radial-gradient(80% 60% at 50% 0%,#0b1650,#00041a)}
 .full-p{width:100%;max-width:900px;box-shadow:0 30px 60px -20px #000}
+/* قراءة البوستر بالتكبير: الصورة تُعرض بدقتها الأصلية دون تحجيم CSS حتى يبقى الخط حاداً */
+#viewer .stage.zs{display:block;padding:24px;cursor:grab}
+#viewer .stage.zs.drag{cursor:grabbing;user-select:none}
+.full-p.zimg{max-width:none;width:max-content;margin:0 auto;background:#fff}
+.full-p.zimg img{display:block;height:auto;max-width:none;-webkit-user-drag:none;user-select:none}
+.zoom{display:flex;align-items:center;gap:6px}
+.zoom .zv{min-width:58px;text-align:center;font-family:var(--display);color:var(--ivory)}
 
 @media (max-width:760px){
   .hall{background-size:auto 32vh,auto}
@@ -134,6 +141,7 @@ body{overflow:hidden;background:var(--paint-lo)}
   <div class="bar">
     <button class="btn sm" onclick="closeFull()">العودة إلى القاعة</button>
     <div class="grow" id="vTitle"></div>
+    <div class="zoom" id="zoomBox"><button class="btn sm" onclick="zoomBy(-1)" title="تصغير (-)">−</button><span class="zv" id="zv">كامل</span><button class="btn sm" onclick="zoomBy(1)" title="تكبير (+)">+</button><button class="btn sm" onclick="setZoom(0)" title="الملصق كاملاً (0)">كامل</button></div>
     <div class="timer tmr">05:00</div>
     <button class="btn sm" onclick="go(-1)">السابق</button>
     <button class="btn sm primary" onclick="go(1)">التالي</button>
@@ -529,14 +537,67 @@ function frameClick(i) { if (i === cur) openFull(); else goTo(i); }
 function goTo(i) { if (!order.length) return; cur = (i + order.length) % order.length; resetTimer(); place(); if ($('viewer').classList.contains('on')) paintFull(); }
 function go(d) { goTo(cur + d); }
 
-function openFull() { if (!order.length) return; $('viewer').classList.add('on'); paintFull(); }
+function openFull() { if (!order.length) return; $('viewer').classList.add('on'); zIdx = 0; paintFull(); }
 function closeFull() { $('viewer').classList.remove('on'); }
+/* مستويات التكبير: 0 = الملصق كاملاً بارتفاع الشاشة، ثم مضاعفات له */
+const ZL = [1, 1.5, 2, 2.5, 3, 4];
+let zIdx = 0;
 function paintFull() {
-  const t = teams[order[cur]];
-  $('fullP').innerHTML = scaledPoster(t, settings);
+  const t = teams[order[cur]], fp = $('fullP'), st = $('viewer').querySelector('.stage');
   $('vTitle').textContent = `المجموعة ${ar(t.team_no)}، ${t.title || ''}`;
-  $('viewer').querySelector('.stage').scrollTop = 0; fitSoon($('fullP'));
+  if (t.image) {
+    st.classList.add('zs'); fp.className = 'full-p zimg'; $('zoomBox').hidden = false;
+    fp.innerHTML = `<img id="zImg" src="${t.image}" alt="${esc(t.title || '')}" draggable="false">`;
+    const im = $('zImg');
+    const go = () => { zIdx = 0; applyZoom(); st.scrollTop = 0; };
+    if (im.complete && im.naturalWidth) go(); else im.onload = go;
+  } else {
+    st.classList.remove('zs'); fp.className = 'full-p'; $('zoomBox').hidden = true;
+    fp.innerHTML = scaledPoster(t, settings);
+    st.scrollTop = 0; fitSoon(fp);
+  }
 }
+function applyZoom(ax, ay) {
+  const im = $('zImg'); if (!im || !im.naturalWidth) return;
+  const st = $('viewer').querySelector('.stage');
+  const r = im.naturalWidth / im.naturalHeight;
+  const base = Math.min((st.clientHeight - 48) * r, st.clientWidth - 48);
+  const oldW = im.offsetWidth || base;
+  /* نقطة الارتكاز: منتصف الشاشة، أو موضع النقر */
+  const sr = st.getBoundingClientRect(), ir = im.getBoundingClientRect();
+  const px = ax ?? sr.left + st.clientWidth / 2, py = ay ?? sr.top + st.clientHeight / 2;
+  const fx = (px - ir.left) / (ir.width || 1), fy = (py - ir.top) / (ir.height || 1);
+  const w = Math.round(base * ZL[zIdx]);
+  im.style.width = w + 'px';
+  $('zv').textContent = zIdx ? ar(Math.round(ZL[zIdx] * 100)) + '%' : 'كامل';
+  if (w !== oldW) {
+    const nr = im.getBoundingClientRect();
+    st.scrollLeft += (nr.left + fx * nr.width) - px;
+    st.scrollTop += (nr.top + fy * nr.height) - py;
+  }
+}
+function setZoom(i, ax, ay) { zIdx = Math.max(0, Math.min(ZL.length - 1, i)); applyZoom(ax, ay); }
+function zoomBy(d, ax, ay) { setZoom(zIdx + d, ax, ay); }
+addEventListener('resize', () => { if ($('viewer').classList.contains('on')) applyZoom(); });
+/* السحب لتحريك الملصق المكبَّر، والنقر المزدوج للتكبير عند موضع النقر */
+(function () {
+  let d = null;
+  const st = () => $('viewer').querySelector('.stage');
+  document.addEventListener('pointerdown', e => {
+    const s = st(); if (!s.classList.contains('zs') || !s.contains(e.target) || e.button !== 0) return;
+    d = { x: e.clientX, y: e.clientY, l: s.scrollLeft, t: s.scrollTop, m: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!d) return; const s = st();
+    if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) { d.m = true; s.classList.add('drag'); }
+    if (d.m) { s.scrollLeft = d.l - (e.clientX - d.x); s.scrollTop = d.t - (e.clientY - d.y); }
+  });
+  document.addEventListener('pointerup', () => { d = null; st().classList.remove('drag'); });
+  document.addEventListener('dblclick', e => {
+    const s = st(); if (!s.classList.contains('zs') || !s.contains(e.target)) return;
+    e.preventDefault(); if (zIdx >= ZL.length - 1) setZoom(0); else zoomBy(1, e.clientX, e.clientY);
+  });
+})();
 function toggleFS() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); } catch (e) {} }
 
 /* ===== المؤقت ===== */
@@ -915,6 +976,9 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') go(1); else if (e.key === 'ArrowRight') go(-1);
   else if (e.key === ' ') { e.preventDefault(); toggleTimer(); }
   else if (e.key === 'Escape') closeFull();
+  else if ($('viewer').classList.contains('on') && (e.key === '+' || e.key === '=')) zoomBy(1);
+  else if ($('viewer').classList.contains('on') && (e.key === '-' || e.key === '_')) zoomBy(-1);
+  else if ($('viewer').classList.contains('on') && e.key === '0') setZoom(0);
 });
 let sx = null, moved = false;
 $('wall').addEventListener('pointerdown', e => { sx = e.clientX; moved = false; });
