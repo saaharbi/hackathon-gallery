@@ -863,6 +863,8 @@ function stopConfetti() { cancelAnimationFrame(cfRun); const c = $('confetti'); 
 
 /* ===== عرض شرائح المجموعة ===== */
 let slides = [], sIdx = 0;
+/* اتجاه النص: عربي من اليمين، وإنجليزي من اليسار */
+function dirOf(x) { return /[\u0600-\u06FF]/.test(x || '') ? 'rtl' : 'ltr'; }
 async function openSlides() {
   if (!order.length) return;
   $('slides').classList.add('on'); await loadSlides();
