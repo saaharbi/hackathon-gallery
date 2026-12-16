@@ -129,3 +129,34 @@ function compressImage(file, max = 1600, q = 0.8) {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
+/* ===== حماية الواجهة من الحفظ والنسخ ===== */
+(function () {
+  // 1) إيقاف الزر الأيمن
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // 2) إيقاف اختصارات الحفظ وعرض المصدر وأدوات المطوّر
+  document.addEventListener('keydown', e => {
+    const k = (e.key || '').toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (
+      (ctrl && ['s', 'u', 'p'].includes(k)) ||                 // حفظ، عرض المصدر، طباعة
+      (ctrl && e.shiftKey && ['i', 'j', 'c'].includes(k)) ||   // أدوات المطوّر
+      (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k)) || // ماك
+      k === 'f12'
+    ) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  // 3) منع سحب الصور
+  document.addEventListener('dragstart', e => {
+    if (e.target && e.target.tagName === 'IMG') e.preventDefault();
+  });
+
+  // 4) منع تحديد النص ونسخه، مع إبقائه في خانات الإدخال
+  const st = document.createElement('style');
+  st.textContent =
+    'body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+    'input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}' +
+    'img{-webkit-user-drag:none;pointer-events:auto}' +
+    '@media print{body{display:none!important}}';     // 5) صفحة فارغة عند الطباعة
+  document.head.appendChild(st);
+})();
