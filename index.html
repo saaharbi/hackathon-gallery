@@ -284,6 +284,7 @@ body{overflow:hidden;background:var(--paint-lo)}
   </div>
   <audio id="cerAudio" preload="auto"></audio>
   <video id="cerVideo" class="cer-video" playsinline preload="metadata" hidden></video>
+  <button id="cerVClose" class="cer-vclose" hidden onclick="endVid()">إنهاء الفيديو (Esc)</button>
 </div>
 <style>
 .cer-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4vh 6vw 10vh;position:relative}
@@ -301,7 +302,9 @@ body{overflow:hidden;background:var(--paint-lo)}
 .cer-hint{margin-top:2.4vh;font-size:14px;color:#8fa1b6;min-height:1.4em}
 /* فيديو الترحيب: يملأ مسرح الافتتاح تحت شريط الأزرار */
 #ceremony{position:fixed}
-.cer-video{position:absolute;left:0;right:0;bottom:0;top:96px;width:100%;height:calc(100% - 96px);object-fit:contain;background:#00051f;z-index:3}
+.cer-video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000;z-index:9998;cursor:none}
+.cer-vclose{position:fixed;top:18px;left:18px;z-index:9999;font:inherit;font-size:15px;background:rgba(1,8,52,.85);color:#fff;border:1px solid rgba(132,243,194,.5);border-radius:999px;padding:8px 18px;cursor:pointer;opacity:0;transition:opacity .3s}
+.cer-vclose.show{opacity:1}
 #cerStage.vid > *{visibility:hidden}
 .cer-stage .cer-k,.cer-stage .cer-t,.cer-stage .cer-s{transition:opacity .8s,transform .8s}
 .cer-stage.swap .cer-k,.cer-stage.swap .cer-t,.cer-stage.swap .cer-s{opacity:0;transform:translateY(10px)}
@@ -939,11 +942,21 @@ let cerVidOn = false;
 function stopVid() {
   const v = $('cerVideo'); cerVidOn = false;
   try { v.pause(); } catch (e) {}
-  v.removeAttribute('src'); v.load(); v.hidden = true; $('cerStage').classList.remove('vid');
+  v.removeAttribute('src'); v.load(); v.hidden = true; $('cerVClose').hidden = true; $('cerStage').classList.remove('vid');
 }
+/* إنهاء الفيديو يدوياً والعودة إلى عبارة الترحيب */
+function endVid() { stopVid(); $('cerStage').classList.remove('playing'); setCerText(CER_WELCOME); $('cerHint').textContent = ''; }
+/* زر الإنهاء يظهر عند تحريك الفأرة فقط، ثم يختفي */
+let vcT;
+document.addEventListener('mousemove', () => {
+  if (!cerVidOn) return; const b = $('cerVClose'); b.classList.add('show'); $('cerVideo').style.cursor = 'default';
+  clearTimeout(vcT); vcT = setTimeout(() => { b.classList.remove('show'); $('cerVideo').style.cursor = 'none'; }, 2200);
+});
 function playVid(c) {
   const v = $('cerVideo'); $('cerAudio').pause();
-  v.src = c.vid; v.currentTime = 0; v.hidden = false; cerVidOn = true;
+  v.src = c.vid; v.currentTime = 0; v.hidden = false; $('cerVClose').hidden = false; cerVidOn = true;
+  /* ملء شاشة الجهاز كاملة أثناء الفيديو */
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   $('cerStage').classList.add('vid', 'playing'); $('cerPause').textContent = 'إيقاف مؤقت';
   v.play().catch(err => {
     if (v.error || (err && err.name === 'NotSupportedError')) {
@@ -1019,6 +1032,7 @@ function closeCeremony() { stopCer(() => $('ceremony').classList.remove('on')); 
   const a = $('cerAudio');
   a.addEventListener('timeupdate', () => { if (a.duration) $('cerBar').style.width = (a.currentTime / a.duration * 100) + '%'; });
   const v = $('cerVideo');
+  v.addEventListener('click', () => pauseCer());
   v.addEventListener('ended', () => { stopVid(); $('cerStage').classList.remove('playing'); setCerText(CER_WELCOME); $('cerHint').textContent = ''; });
   v.addEventListener('error', () => {
     if (!cerVidOn) return;
@@ -1046,7 +1060,7 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'Escape') closeSlides(); return;
   }
   if ($('ceremony').classList.contains('on')) {
-    if (e.key === 'Escape') closeCeremony(); else if (e.key === ' ') { e.preventDefault(); pauseCer(); }
+    if (e.key === 'Escape') { if (cerVidOn) endVid(); else closeCeremony(); } else if (e.key === ' ') { e.preventDefault(); pauseCer(); }
     else if (e.key === '1') playCer('anthem'); else if (e.key === '2') playCer('quran'); else if (e.key === '3') playCer('anthemFile'); else if (e.key === '4') playCer('video'); return;
   }
   if ($('votes').classList.contains('on')) { if (e.key === 'Escape') closeVotes(); return; }
