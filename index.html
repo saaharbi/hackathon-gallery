@@ -332,6 +332,8 @@ body{overflow:hidden;background:var(--paint-lo)}
 .room-top .inst{font-size:13px;color:var(--mist)}
 .room-h{margin:2px 0 0;font-family:var(--display);font-weight:700;font-size:clamp(24px,2.6vw,36px);color:var(--ivory)}
 
+.vote-call.closed .total{display:none}
+.vote-call.closed .vstate{font-size:clamp(20px,2.6vh,32px);color:#84F3C2;margin-top:3vh;font-weight:700}
 .vote-room{flex:1;display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:56px;padding:34px 44px;overflow:auto;align-items:start}
 .vote-call{text-align:center;position:sticky;top:0}
 .qr-frame{display:inline-block;background:#0c0c0c;padding:7px;box-shadow:0 22px 34px -14px rgba(0,0,0,.6)}
@@ -794,7 +796,9 @@ async function loadVotes() {
     const total = counts.reduce((a, c) => a + c.votes, 0), max = Math.max(1, ...counts.map(c => c.votes));
     const list = [...order].sort((a, b) => (map[b] || 0) - (map[a] || 0) || a - b);
     $('vTotal').textContent = ar(total);
-    $('vState').textContent = settings.voting_open ? 'التصويت مفتوح الآن' : 'التصويت مغلق حالياً';
+    $('vState').textContent = settings.voting_open ? 'التصويت مفتوح الآن' : 'التصويت مغلق الآن';
+    /* بعد إغلاق التصويت يُخفى العدد الكلي، وتبقى عبارة الإغلاق وحدها */
+    document.querySelector('.vote-call').classList.toggle('closed', !settings.voting_open);
     $('bars').innerHTML = list.map((n, i) => { const t = teams[n], v = map[n] || 0;
       return `<li style="--c:${esc(t.color)}" class="${i === 0 && v ? 'lead' : ''} ${lastTotal >= 0 && v > (lastVotes[n] || 0) ? 'bump' : ''}">
         <div class="rk">${ar(i + 1)}</div>
