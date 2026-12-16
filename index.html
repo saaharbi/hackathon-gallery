@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="author" content="bmaljohani &amp; saaharbi">
+<meta name="copyright" content="© 2026 bmaljohani &amp; saaharbi. جميع الحقوق محفوظة.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>معرض بوسترات الهاكاثون</title>
 <link rel="stylesheet" href="style.css">
@@ -84,6 +86,8 @@ body{overflow:hidden;background:var(--paint-lo)}
 .clock .timer.warn{color:#e8a33d}
 .clock .timer.over{color:#ff8a80;background:none;animation:pulse 1s infinite}
 .floor .status{font-size:12px;color:#6c7d93;text-align:right}
+.floor .status-wrap{display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+.floor .rights{font-size:10.5px;color:#4f6178;letter-spacing:.2px;white-space:nowrap}
 
 #viewer .stage{background:radial-gradient(80% 60% at 50% 0%,#0b1650,#00041a)}
 .full-p{width:100%;max-width:900px;box-shadow:0 30px 60px -20px #000}
@@ -100,7 +104,7 @@ body{overflow:hidden;background:var(--paint-lo)}
   .sign{padding:12px 16px 0;gap:8px}.sign .logo{height:30px}.sign .brand{gap:10px}.sign .inst{display:none}.sign h1{font-size:19px}
   .nav-txt{gap:16px;font-size:13px;white-space:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.nav-txt .quiet{display:none}
   .floor button{white-space:nowrap;font-size:14px}.floor .sld{display:none}
-  .floor{padding:0 14px;height:70px;gap:10px}.floor .status,.floor .read,.floor .rs{display:none}.walk .count{min-width:56px;font-size:18px}
+  .floor{padding:0 14px;height:70px;gap:10px}.floor .status-wrap,.floor .read,.floor .rs{display:none}.walk .count{min-width:56px;font-size:18px}
   .walk{gap:14px}.clock .timer{font-size:22px;min-width:70px}
 }
 #autoBtn.on{color:#84F3C2}
@@ -135,7 +139,7 @@ body{overflow:hidden;background:var(--paint-lo)}
       <button class="sld" onclick="openSlides()">عرض الشرائح</button>
       <button class="read" onclick="openFull()">قراءة البوستر</button>
     </div>
-    <div class="status" id="status">جارٍ التحميل</div>
+    <div class="status-wrap"><div class="status" id="status">جارٍ التحميل</div><div class="rights">جميع الحقوق محفوظة © 2026 لـ <bdi>bmaljohani</bdi> و <bdi>saaharbi</bdi></div></div>
   </div>
 </div>
 
@@ -158,6 +162,7 @@ body{overflow:hidden;background:var(--paint-lo)}
     <div class="grow">إدارة الفعالية</div>
   </div>
   <div class="stage"><div style="max-width:1100px;width:100%">
+    <p style="margin:0 0 14px;font-size:12.5px;line-height:1.9;color:#8fa1b6">جميع الحقوق محفوظة © 2026 لـ <bdi>bmaljohani</bdi> و <bdi>saaharbi</bdi>. صُمّمت هذه المنصة لتخدم العلم وأهله، ويسعدنا أن تُفيد منها. غير أنّ نسخها أو إعادة نشرها أو استخدامها، كلياً أو جزئياً، دون إذنٍ كتابيٍّ مسبق غيرُ مأذونٍ به.</p>
     <div class="box" id="adLogin">
       <label>رمز المشرفة</label>
       <div class="row"><input type="password" id="adCode" style="flex:1" placeholder="أدخلي الرمز">
@@ -259,6 +264,7 @@ body{overflow:hidden;background:var(--paint-lo)}
   <div class="room-top">
     <div><div class="inst">فقرات الحفل</div><h2 class="room-h">الافتتاح</h2></div>
     <nav class="nav-txt">
+      <button onclick="playCer('video')">فيديو الترحيب</button>
       <button onclick="playCer('anthem')">السلام الملكي</button>
       <button class="quiet" onclick="playCer('anthemFile')" title="عند انقطاع الإنترنت">السلام الملكي (ملف)</button>
       <button onclick="playCer('quran')">القرآن الكريم</button>
@@ -277,6 +283,7 @@ body{overflow:hidden;background:var(--paint-lo)}
     <div class="cer-hint" id="cerHint"></div>
   </div>
   <audio id="cerAudio" preload="auto"></audio>
+  <video id="cerVideo" class="cer-video" playsinline preload="metadata" hidden></video>
 </div>
 <style>
 .cer-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4vh 6vw 10vh;position:relative}
@@ -292,6 +299,10 @@ body{overflow:hidden;background:var(--paint-lo)}
 .cer-yt{width:min(560px,80vw);aspect-ratio:16/9;margin-top:4vh;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(132,243,194,.25),0 30px 60px -20px rgba(0,0,0,.7)}
 .cer-yt iframe{width:100%;height:100%;border:0;display:block}
 .cer-hint{margin-top:2.4vh;font-size:14px;color:#8fa1b6;min-height:1.4em}
+/* فيديو الترحيب: يملأ مسرح الافتتاح تحت شريط الأزرار */
+#ceremony{position:fixed}
+.cer-video{position:absolute;left:0;right:0;bottom:0;top:96px;width:100%;height:calc(100% - 96px);object-fit:contain;background:#00051f;z-index:3}
+#cerStage.vid > *{visibility:hidden}
 .cer-stage .cer-k,.cer-stage .cer-t,.cer-stage .cer-s{transition:opacity .8s,transform .8s}
 .cer-stage.swap .cer-k,.cer-stage.swap .cer-t,.cer-stage.swap .cer-s{opacity:0;transform:translateY(10px)}
 </style>
@@ -920,8 +931,27 @@ const CER = {
   /* السلام الملكي من يوتيوب: عدّلي start و end بالثواني عند الحاجة، أو اتركي end فارغاً للتشغيل حتى النهاية */
   anthem: { yt: 'T7KLb32zWSE', start: 0, end: null, k: 'نتشرّف بالوقوف', t: 'السلام الملكي', s: 'المملكة العربية السعودية' },
   anthemFile: { src: 'assets/audio/anthem.mp3', k: 'نتشرّف بالوقوف', t: 'السلام الملكي', s: 'المملكة العربية السعودية' },
-  quran:  { src: 'assets/audio/quran.mp3', k: 'بسم الله الرحمن الرحيم', t: 'القرآن الكريم', s: 'تلاوة عطرة' }
+  quran:  { src: 'assets/audio/quran.mp3', k: 'بسم الله الرحمن الرحيم', t: 'القرآن الكريم', s: 'تلاوة عطرة' },
+  /* فيديو الترحيب: ارفعي الملف إلى assets/video/welcome.mp4 (صيغة MP4 وحجم أقل من 90 ميجابايت) */
+  video:  { vid: 'assets/video/welcome.mp4', k: 'مرحباً بكم', t: 'فيديو الترحيب', s: 'هاكاثون النمذجة الرياضية' }
 };
+let cerVidOn = false;
+function stopVid() {
+  const v = $('cerVideo'); cerVidOn = false;
+  try { v.pause(); } catch (e) {}
+  v.removeAttribute('src'); v.load(); v.hidden = true; $('cerStage').classList.remove('vid');
+}
+function playVid(c) {
+  const v = $('cerVideo'); $('cerAudio').pause();
+  v.src = c.vid; v.currentTime = 0; v.hidden = false; cerVidOn = true;
+  $('cerStage').classList.add('vid', 'playing'); $('cerPause').textContent = 'إيقاف مؤقت';
+  v.play().catch(err => {
+    if (v.error || (err && err.name === 'NotSupportedError')) {
+      stopVid(); setCerText(CER_WELCOME);
+      $('cerHint').textContent = 'لم يُعثر على الملف ' + c.vid + '، ارفعيه إلى GitHub داخل المجلد assets/video';
+    } else { $('cerHint').textContent = 'انقري على الصفحة مرة ثم أعيدي الضغط على «فيديو الترحيب».'; }
+  });
+}
 let cerYtOn = false;
 function ytCmd(func) { const f = document.querySelector('#cerYt iframe'); if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*'); }
 function stopYt() { cerYtOn = false; $('cerYt').innerHTML = ''; $('cerYt').hidden = true; }
@@ -937,7 +967,7 @@ function playYt(c) {
 let cerFade = null;
 const CER_WELCOME = { k: 'حيثُ يلتقي العقلُ بالجمال، ويصيرُ الرمزُ جسراً بين الحلمِ والمآل', t: 'أهلاً بكم', s: 'في هاكاثون النمذجة الرياضية' };
 function openCeremony() {
-  const playing = cerYtOn || !$('cerAudio').paused;
+  const playing = cerYtOn || cerVidOn || !$('cerAudio').paused;
   if (!playing) { setCerText(CER_WELCOME); $('cerHint').textContent = ''; $('cerBar').style.width = '0'; }
   $('ceremony').classList.add('on');
 }
@@ -949,8 +979,9 @@ function playCer(kind) {
   const c = CER[kind], a = $('cerAudio'); if (!c) return;
   clearInterval(cerFade); SFX.stopLoop && SFX.stopLoop();
   setCerText(c); $('cerHint').textContent = ''; $('cerBar').style.width = '0';
-  stopYt(); $('cerBar').parentElement.hidden = false;
+  stopYt(); stopVid(); $('cerBar').parentElement.hidden = false;
   if (c.yt) { playYt(c); return; }
+  if (c.vid) { playVid(c); return; }
   a.pause(); a.src = c.src; a.volume = 1; a.currentTime = 0;
   a.play().then(() => { $('cerStage').classList.add('playing'); $('cerPause').textContent = 'إيقاف مؤقت'; })
     .catch(err => {
@@ -960,6 +991,11 @@ function playCer(kind) {
     });
 }
 function pauseCer() {
+  if (cerVidOn) {
+    const v = $('cerVideo');
+    if (v.paused) { v.play(); $('cerPause').textContent = 'إيقاف مؤقت'; } else { v.pause(); $('cerPause').textContent = 'استئناف'; }
+    return;
+  }
   if (cerYtOn) {
     const playing = $('cerStage').classList.toggle('playing');
     ytCmd(playing ? 'playVideo' : 'pauseVideo'); $('cerPause').textContent = playing ? 'إيقاف مؤقت' : 'استئناف'; return;
@@ -969,6 +1005,7 @@ function pauseCer() {
   else { a.pause(); $('cerStage').classList.remove('playing'); $('cerPause').textContent = 'استئناف'; }
 }
 function stopCer(then) {
+  if (cerVidOn) { stopVid(); $('cerStage').classList.remove('playing'); }
   if (cerYtOn) { stopYt(); $('cerStage').classList.remove('playing'); $('cerBar').parentElement.hidden = false; }
   const a = $('cerAudio'); clearInterval(cerFade);
   if (a.paused) { then && then(); return; }
@@ -981,6 +1018,13 @@ function closeCeremony() { stopCer(() => $('ceremony').classList.remove('on')); 
 (() => {
   const a = $('cerAudio');
   a.addEventListener('timeupdate', () => { if (a.duration) $('cerBar').style.width = (a.currentTime / a.duration * 100) + '%'; });
+  const v = $('cerVideo');
+  v.addEventListener('ended', () => { stopVid(); $('cerStage').classList.remove('playing'); setCerText(CER_WELCOME); $('cerHint').textContent = ''; });
+  v.addEventListener('error', () => {
+    if (!cerVidOn) return;
+    stopVid(); $('cerStage').classList.remove('playing'); setCerText(CER_WELCOME);
+    $('cerHint').textContent = 'لم يُعثر على الملف ' + CER.video.vid + '، ارفعيه إلى GitHub داخل المجلد assets/video';
+  });
   a.addEventListener('ended', () => { $('cerStage').classList.remove('playing'); $('cerBar').style.width = '100%'; $('cerHint').textContent = 'انتهت الفقرة'; });
   a.addEventListener('error', () => {
     if (!a.getAttribute('src')) return;
@@ -1003,7 +1047,7 @@ document.addEventListener('keydown', e => {
   }
   if ($('ceremony').classList.contains('on')) {
     if (e.key === 'Escape') closeCeremony(); else if (e.key === ' ') { e.preventDefault(); pauseCer(); }
-    else if (e.key === '1') playCer('anthem'); else if (e.key === '2') playCer('quran'); else if (e.key === '3') playCer('anthemFile'); return;
+    else if (e.key === '1') playCer('anthem'); else if (e.key === '2') playCer('quran'); else if (e.key === '3') playCer('anthemFile'); else if (e.key === '4') playCer('video'); return;
   }
   if ($('votes').classList.contains('on')) { if (e.key === 'Escape') closeVotes(); return; }
   if ($('admin').classList.contains('on')) { if (e.key === 'Escape') $('admin').classList.remove('on'); return; }

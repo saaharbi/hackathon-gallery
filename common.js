@@ -116,3 +116,16 @@ function compressImage(file, max = 1600, q = 0.8) {
     r.readAsDataURL(file);
   });
 }
+
+/* حفظ الحقوق: سطر صغير أسفل صفحات الجوال (الرفع، والتحكيم، والتصويت). القاعة تعرضه في شريطها السفلي */
+(function () {
+  const txt = 'جميع الحقوق محفوظة © 2026 لـ \u2068bmaljohani\u2069 و \u2068saaharbi\u2069، ولا يجوز النسخ أو إعادة الاستخدام دون إذن كتابي.';
+  try { console.info('%c' + txt, 'color:#84F3C2'); } catch (e) {}
+  const add = () => {
+    if (document.getElementById('wall') || document.getElementById('hkRights')) return;
+    const f = document.createElement('footer'); f.id = 'hkRights'; f.textContent = txt;
+    f.style.cssText = 'text-align:center;font-size:11.5px;line-height:1.8;color:#6c7d93;padding:18px 16px 26px;opacity:.9';
+    document.body.appendChild(f);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
