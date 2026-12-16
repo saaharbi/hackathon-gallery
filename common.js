@@ -129,34 +129,64 @@ function compressImage(file, max = 1600, q = 0.8) {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
-/* ===== حماية الواجهة من الحفظ والنسخ ===== */
+
+/* =====================================================================
+   وضع «التصفح فقط» + حماية الواجهة من الحفظ والنسخ
+   لإعادة المنصة للعمل الكامل: اجعلي BROWSE_ONLY = false
+   ===================================================================== */
+const BROWSE_ONLY = true;
 (function () {
-  // 1) إيقاف الزر الأيمن
-  document.addEventListener('contextmenu', e => e.preventDefault());
+  const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const closedPages = ['submit.html', 'vote.html', 'judge.html'];
 
-  // 2) إيقاف اختصارات الحفظ وعرض المصدر وأدوات المطوّر
-  document.addEventListener('keydown', e => {
-    const k = (e.key || '').toLowerCase();
-    const ctrl = e.ctrlKey || e.metaKey;
-    if (
-      (ctrl && ['s', 'u', 'p'].includes(k)) ||                 // حفظ، عرض المصدر، طباعة
-      (ctrl && e.shiftKey && ['i', 'j', 'c'].includes(k)) ||   // أدوات المطوّر
-      (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k)) || // ماك
-      k === 'f12'
-    ) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-
-  // 3) منع سحب الصور
-  document.addEventListener('dragstart', e => {
-    if (e.target && e.target.tagName === 'IMG') e.preventDefault();
-  });
-
-  // 4) منع تحديد النص ونسخه، مع إبقائه في خانات الإدخال
-  const st = document.createElement('style');
-  st.textContent =
+  const css = document.createElement('style');
+  css.textContent =
     'body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     'input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}' +
-    'img{-webkit-user-drag:none;pointer-events:auto}' +
-    '@media print{body{display:none!important}}';     // 5) صفحة فارغة عند الطباعة
-  document.head.appendChild(st);
+    'img{-webkit-user-drag:none}' +
+    '@media print{body{display:none!important}}' +
+    '.bo-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:#010834;color:#EEF4F1;font-family:"Tosh A",system-ui,sans-serif;text-align:center}' +
+    '.bo-card{max-width:520px;border:1px solid rgba(132,243,194,.35);border-radius:20px;padding:34px 26px;background:rgba(255,255,255,.03)}' +
+    '.bo-card h1{font-size:26px;margin:0 0 10px;color:#fff}.bo-card p{color:#C9D6DE;line-height:1.9;margin:0 0 22px}' +
+    '.bo-card a{display:inline-block;background:#84F3C2;color:#010834;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px}' +
+    '.bo-tag{display:inline-block;font-size:13px;color:#84F3C2;border:1px solid rgba(132,243,194,.4);border-radius:999px;padding:3px 14px;margin-bottom:16px}';
+  document.head.appendChild(css);
+
+  // منع الزر الأيمن، واختصارات الحفظ وعرض المصدر والطباعة وأدوات المطوّر، وسحب الصور
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    const k = (e.key || '').toLowerCase(), c = e.ctrlKey || e.metaKey;
+    if ((c && ['s', 'u', 'p'].includes(k)) || (c && e.shiftKey && ['i', 'j', 'c'].includes(k)) ||
+        (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k)) || k === 'f12') {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+  document.addEventListener('dragstart', e => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
+
+  if (!BROWSE_ONLY) return;
+
+  const apply = () => {
+    // صفحات الإدخال والتصويت والتحكيم: رسالة إغلاق بدل المحتوى
+    if (closedPages.includes(page)) {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;overflow:auto';
+      ov.innerHTML =
+        '<div class="bo-wrap"><div class="bo-card"><span class="bo-tag">للتصفح فقط</span>' +
+        '<h1>اختُتم هاكاثون النمذجة الرياضية</h1>' +
+        '<p>أُغلق الإدخال والتحكيم والتصويت. ويسعدنا أن تتجوّلوا في الملصقات العلمية للفرق الخمس كما عُرضت يوم الهاكاثون.</p>' +
+        '<a href="index.html">تصفّح المعرض</a></div></div>';
+      document.body.appendChild(ov);
+      document.documentElement.style.overflow = 'hidden';
+      return;
+    }
+    // صفحة المعرض: إخفاء أزرار التصويت وإدخال المجموعات والإدارة
+    if (page === 'index.html') {
+      document.querySelectorAll('button,a').forEach(el => {
+        const on = el.getAttribute('onclick') || '', href = el.getAttribute('href') || '';
+        if (/openVotes|openAdmin/.test(on) || /submit\.html|vote\.html|judge\.html/.test(href)) el.style.display = 'none';
+      });
+      ['openVotes', 'openAdmin'].forEach(f => { try { window[f] = function () {}; } catch (e) {} });
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
 })();
