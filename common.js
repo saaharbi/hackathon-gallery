@@ -134,7 +134,7 @@ function compressImage(file, max = 1600, q = 0.8) {
    وضع «التصفح فقط» + حماية الواجهة من الحفظ والنسخ
    لإعادة المنصة للعمل الكامل: اجعلي BROWSE_ONLY = false
    ===================================================================== */
-const BROWSE_ONLY = true;
+const BROWSE_ONLY = false;
 (function () {
   const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const closedPages = ['submit.html', 'vote.html', 'judge.html'];
@@ -180,7 +180,8 @@ const BROWSE_ONLY = true;
       return;
     }
     // صفحة المعرض: إخفاء أزرار التصويت وإدخال المجموعات والإدارة
-    if (page === 'index.html') {
+    // رابط الإدارة الخاص: index.html?admin يُظهر الأزرار للمشرفة فقط
+    if (page === 'index.html' && !/(^|[?&#])admin\b/.test(location.search + location.hash)) {
       document.querySelectorAll('button,a').forEach(el => {
         const on = el.getAttribute('onclick') || '', href = el.getAttribute('href') || '';
         if (/openVotes|openAdmin/.test(on) || /submit\.html|vote\.html|judge\.html/.test(href)) el.style.display = 'none';
